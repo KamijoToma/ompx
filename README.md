@@ -1,12 +1,39 @@
-# OMP-X
+# OMPX
 
-OMP-X 是 [Oh My Pi](https://github.com/can1357/oh-my-pi) 的独立下游发行版。使用 `ompx`，默认将用户数据保存在 `~/.ompx` 或对应的 XDG 目录，兼容项目中的 `.omp`。请只在可信项目中启用扩展。
+**[下载最新 Nightly / Download Nightly](https://github.com/KamijoToma/ompx/releases/tag/channel-nightly)** · [中英文更新说明 / Release notes](https://github.com/KamijoToma/ompx/releases) · [反馈问题 / Issues](https://github.com/KamijoToma/ompx/issues)
 
-[反馈问题](https://github.com/KamijoToma/ompx/issues) · [发行版本](https://github.com/KamijoToma/ompx/releases) · [当前补丁](ops/patches.lock.json) · [上游使用说明](https://github.com/can1357/oh-my-pi/blob/main/README.zh-CN.md)
+OMPX 是 [Oh My Pi](https://github.com/can1357/oh-my-pi) 的独立发行版。下载对应平台的可执行文件即可使用，无需安装 Bun 或 Rust。GitHub 自动生成的 Source code 压缩包只包含源码。
+
+| 系统 / OS | x64 | ARM64 |
+|---|---|---|
+| Linux (glibc) | [Linux x64](https://github.com/KamijoToma/ompx/releases/download/channel-nightly/ompx-linux-x64) | [Linux ARM64](https://github.com/KamijoToma/ompx/releases/download/channel-nightly/ompx-linux-arm64) |
+| macOS | [Intel](https://github.com/KamijoToma/ompx/releases/download/channel-nightly/ompx-darwin-x64) | [Apple Silicon](https://github.com/KamijoToma/ompx/releases/download/channel-nightly/ompx-darwin-arm64) |
+| Windows | [Windows x64 .exe](https://github.com/KamijoToma/ompx/releases/download/channel-nightly/ompx-windows-x64.exe) | — |
+
+<a id="install"></a>
+## 一键安装 / Quick install
+
+**macOS 和 Linux** · Bash、curl、jq、OpenSSL
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/KamijoToma/ompx/dist/scripts/install.sh | bash -s -- --nightly
+```
+
+**Windows x64** · PowerShell 7.5+
+
+```powershell
+& ([scriptblock]::Create((Invoke-RestMethod https://raw.githubusercontent.com/KamijoToma/ompx/dist/scripts/install.ps1)))
+```
+
+安装器先验证发布索引的 RSA 签名，再校验对应版本的 SHA-256。默认安装到 `~/.local/bin`，可用 `OMPX_INSTALL_DIR` 更改目录。将该目录加入 PATH 后执行 `ompx --version`。也可以直接运行 `~/.local/bin/ompx`，Windows 使用 `& "$HOME\.local\bin\ompx.exe"`。手动下载的 Unix 文件需先执行 `chmod +x`。macOS 使用本地签名，未经 Apple 公证。Windows 未使用 Authenticode 签名。
+
+The installers verify the signed index and SHA-256 before installing to `~/.local/bin`. Add that directory to PATH and run `ompx`. Use the versioned links in each release for reproducible downloads. Nightly links track the current build.
+
+[检查 Bash 安装器](scripts/install.sh) · [检查 PowerShell 安装器](scripts/install.ps1) · [当前补丁](ops/patches.lock.json) · [上游使用说明](https://github.com/can1357/oh-my-pi/blob/main/README.zh-CN.md)
 
 ## 使用
 
-从可信的 `dist` 检出目录运行安装器。首个签名版本发布后，Linux x64 用户可运行 `bash scripts/install.sh --nightly`。Stable 发布后省略选项即可。需要 Bash、jq、OpenSSL、sha256sum 和 curl。私有仓库还需要已登录的 GitHub CLI。安装器只管理 `~/.local/bin/ompx`，卸载用 `bash scripts/install.sh --uninstall`，保留用户数据。
+OMPX 默认将用户数据保存在 `~/.ompx` 或对应的 XDG 目录，兼容项目中的 `.omp`。只在可信项目中启用扩展。卸载时删除安装目录内的 `ompx` 或 `ompx.exe` 即可保留用户数据。
 
 - `ompx config import-omp` 在首次配置前导入官方默认配置中的模型角色、主题名和思考偏好。不会复制凭据、会话或上报授权。
 - `ompx update --check` 检查当前渠道。`ompx update --nightly` 和 `ompx update --stable` 切换渠道。私有仓库更新需要仅可读取本仓库内容的 `OMPX_RELEASE_TOKEN`，只在更新命令的环境中提供。
@@ -43,6 +70,6 @@ OMP-X 是 [Oh My Pi](https://github.com/can1357/oh-my-pi) 的独立下游发行�
 
 ### 发布
 
-在 `dist` 上手动运行 OMP-X Linux release，选择 `nightly` 首发，`promote` 将已签名版本晋升为 Stable，`restore-nightly` 或 `restore-stable` 恢复渠道。后三项填写不含 `v` 的版本号。恢复渠道不会强制客户端降级。
+在 `dist` 上手动运行 OMPX release，选择 `nightly` 构建并发布五个平台的版本，`promote` 将已签名版本晋升为 Stable，`restore-nightly` 或 `restore-stable` 恢复渠道。后三项填写不含 `v` 的版本号。恢复渠道不会强制客户端降级。
 
 沿用 [MIT 许可](LICENSE)，保留上游作者的版权声明。
