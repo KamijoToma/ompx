@@ -19,7 +19,9 @@ OMP-X 是 [Oh My Pi](https://github.com/can1357/oh-my-pi) 的独立下游发行�
 
 `dist` 只接收验证后的候选快照。每日北京时间 04:17 执行集成，失败时查看 Actions 日志，在对应补丁分支解决冲突，再手动运行 OMP-X daily integration。成功重写的旧补丁保留在 `snapshot/<dist SHA>/<id>`。不要直接修改 `dist` 中复制的维护文件。
 
-保护 `maintenance`、`dist` 和 `main`，限制 `ompx-release` 和 `ompx-maintenance` 环境只允许 `dist` 部署。仅在发布环境设置 `OMPX_RELEASE_PRIVATE_KEY`。在维护环境配置 `OMP_MODEL` 和对应的 `OMPX_BOT_OPENAI_KEY` 或 `OMPX_BOT_ANTHROPIC_KEY` 后，OMP CLI 可处理白名单冲突。未配置时仍可无冲突同步。完成签名和权限验证后设置仓库变量 `OMPX_NIGHTLY=enabled`。
+保护 `maintenance`、`dist` 和 `main`，限制 `ompx-release` 和 `ompx-maintenance` 环境只允许 `dist` 部署。仅在发布环境设置 `OMPX_RELEASE_PRIVATE_KEY`。完成签名和权限验证后设置仓库变量 `OMPX_NIGHTLY=enabled`。
+
+维护环境变量 `OMPX_MAGPIE_URL` 指向兼容 OpenAI 的 HTTPS `/v1` 地址，环境密钥 `OMPX_MAGPIE_KEY` 仅授权 Kimi K3.2 Flash 和 ZCode GLM-5.3-Flash。OMP CLI 在临时目录内禁用工具和会话，按顺序调用这两条路线。主路线超时、调用失败或返回空响应时才切换。遇到拒绝或内容校验失败则停止。手动运行及每周二、五的定时任务使用合成冲突检查两条路线。
 
 在 `dist` 上手动运行 OMP-X Linux release，选择 `nightly` 首发，`promote` 将已签名版本晋升为 Stable，`restore-nightly` 或 `restore-stable` 恢复渠道。后三项填写不含 `v` 的版本号。恢复渠道不会强制客户端降级。
 
