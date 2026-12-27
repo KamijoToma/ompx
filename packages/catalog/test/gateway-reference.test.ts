@@ -37,6 +37,34 @@ describe("Bundled model references", () => {
 		expect(resolveModelReference("gpt:5.5:search", references)?.provider).toBe("scoped");
 	});
 
+	test("reviewed release aliases recover exact and scoped references after wire and tail matches", () => {
+		const alias = "deepseek-v4-1-flash-261017";
+		const wire = buildModel(spec("openai-completions", "gateway", `nku/${alias}`));
+		const tail = buildModel(spec("openai-completions", "other", alias));
+		for (const id of ["deepseek-v4.1-flash-1017", "deepseek/deepseek-v4.1-flash-1017"]) {
+			const release = buildModel(spec("openai-completions", "source", id));
+			const references = buildModelReferenceIndex([release, wire, tail]);
+			expect(resolveModelReference(wire.id, references)).toBe(wire);
+			expect(resolveModelReference(`org/team/${alias}`, references)).toBe(tail);
+			expect(resolveModelReference(`org/team/${alias}`, buildModelReferenceIndex([release]))).toBe(release);
+		}
+	});
+
+	test("unreviewed releases, stripped aliases and opaque routes cannot borrow a dated reference", () => {
+		const release = buildModel(spec("openai-completions", "source", "deepseek/deepseek-v4.1-flash-1017"));
+		const references = buildModelReferenceIndex([release]);
+		for (const id of [
+			"nku/deepseek-v4-1-flash-261018",
+			"nku/deepseek-v4-2-flash-261017",
+			"nku/deepseek-v4-1-flash-261017-free",
+			"org/team/deepseek-v4-1-flash-261017:cloud",
+			"@nku/deepseek-v4-1-flash-261017",
+			" @nku/deepseek-v4-1-flash-261017 ",
+		]) {
+			expect(resolveModelReference(id, references), id).toBeUndefined();
+		}
+	});
+
 	test("blank and opaque gateway ids cannot borrow metadata even from an exact entry", () => {
 		const references = buildModelReferenceIndex([
 			buildModel(spec("openai-completions", "gateway", " ")),
