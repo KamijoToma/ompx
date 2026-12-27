@@ -1,5 +1,6 @@
 """Build OMP-X candidates in a disposable clone. No branch is published during planning."""
 import argparse
+import difflib
 import fnmatch
 import json
 import os
@@ -45,11 +46,11 @@ def registry():
 MODELS = ('kimi-code-cn/k3.2-flash', 'zcode/GLM-5.3-Flash')
 
 
-def resolve_hunk(name, intent, conflict, models=MODELS):
+def ask_omp(name, payload, prompt, models=MODELS):
     url = os.getenv('OMPX_MAGPIE_URL', '')
     key = os.getenv('OMPX_MAGPIE_KEY')
     require(url.startswith('https://') and key, 'Missing maintenance gateway URL or key')
-    data = json.dumps({'path': name, 'intent': intent, 'conflict': conflict[0]})
+    data = json.dumps({'path': name, **payload})
     with tempfile.TemporaryDirectory() as tmp:
         config = Path(tmp) / '.omp' / 'agent' / 'models.yml'
         config.parent.mkdir(parents=True)
@@ -59,7 +60,7 @@ def resolve_hunk(name, intent, conflict, models=MODELS):
         }}}))
         env = dict(PATH=os.environ['PATH'], HOME=tmp, MAGPIE_API_KEY=key, PI_AUTO_QA='0', NO_COLOR='1')
         args = ['omp', '--no-tools', '--no-session', '--offline', '--print', '--system-prompt',
-                (OPS / 'repair.md').read_text()]
+                (OPS / prompt).read_text()]
         for model in models:
             try:
                 result = subprocess.run([*args, '--model', 'magpie/' + model], input=data, cwd=tmp, env=env,
@@ -71,12 +72,8 @@ def resolve_hunk(name, intent, conflict, models=MODELS):
             if result.returncode or not answer:
                 print(f'{model} unavailable (exit {result.returncode})')
                 continue
-            require(not answer.startswith(('REFUSE', '```')) and len(answer) < 2 * len(conflict[0]), 'OMP refused')
-            if name.endswith('CHANGELOG.md'):
-                expected = {line.strip() for side in conflict.groups() for line in side.splitlines() if line.strip()}
-                lines = [line.strip() for line in answer.splitlines() if line.strip()]
-                require(len(lines) == len(expected) and set(lines) == expected, 'Changelog entries changed')
-            print(f'Validated {name} via {model}')
+            require(not answer.startswith(('REFUSE', '```')), 'OMP refused')
+            print(f'Received {name} via {model}')
             return answer
     raise SystemExit('No maintenance model available')
 
@@ -84,23 +81,109 @@ def resolve_hunk(name, intent, conflict, models=MODELS):
 CONFLICT = re.compile(r'^<<<<<<< [^\n]*\n(.*?)^=======\n(.*?)^>>>>>>> [^\n]*\n', re.M | re.S)
 
 
+def resolve_hunk(name, intent, conflict, models=MODELS):
+    answer = ask_omp(name, {'intent': intent, 'conflict': conflict[0]}, 'repair.md', models)
+    expected = {line.strip() for side in conflict.groups() for line in side.splitlines() if line.strip()}
+    lines = [line.strip() for line in answer.splitlines() if line.strip()]
+    require(len(answer) < 2 * len(conflict[0]) and len(lines) == len(expected) and set(lines) == expected,
+            'Changelog entries changed')
+    return answer
+
+
+THREE_WAY = re.compile(r'^<<<<<<< [^\n]*\n(.*?)^\|{7} [^\n]*\n(.*?)^=======\n(.*?)^>>>>>>> [^\n]*\n', re.M | re.S)
+
+
+def replay(base, upstream, downstream, rules):
+    # A rule may only carry over an edit actually present in this patch hunk.
+    for old, new in rules:
+        count = base.count(old)
+        if not count or downstream.count(new) - base.count(new) != count:
+            continue
+        if upstream.count(old) != count:
+            return None
+        base = base.replace(old, new)
+        upstream = upstream.replace(old, new)
+    return upstream if base == downstream else None
+
+
+def resolve_source(name, patch, source, match):
+    upstream, base, downstream = match.groups()
+    require(all(side.strip() for side in match.groups()) and base != downstream, 'Ambiguous source conflict')
+    payload = {'intent': patch['intent'], 'base': base, 'upstream': upstream, 'downstream': downstream,
+               'before': source[max(0, match.start() - 800):match.start()],
+               'after': source[match.end():match.end() + 800]}
+    candidate = replay(base, upstream, downstream, patch['source_paths'][name])
+    if candidate is not None:
+        payload['candidate'] = candidate
+    answer = ask_omp(name, payload, 'source-repair.md')
+    if answer == 'ACCEPT':
+        require(candidate is not None, 'Cannot accept an unregistered edit')
+        return candidate, True
+    try:
+        result = json.loads(answer)
+    except ValueError:
+        raise SystemExit('Invalid source repair JSON') from None
+    require(isinstance(result, dict) and set(result) == {'replacement'} and isinstance(result['replacement'], str),
+            'Expected one source replacement')
+    replacement = result['replacement'].removesuffix('\n') + '\n'
+    require(replacement.strip() and len(replacement) <= 24000 and '\x00' not in replacement, 'Invalid replacement')
+    return replacement, False
+
+
+def repair_source(name, patch, out):
+    stages = git('ls-files', '-u', '--', name).splitlines()
+    require(len(stages) == 3 and all(row.startswith('100644 ') for row in stages), 'Expected regular three-way conflict')
+    git('checkout', '--conflict=diff3', '--', name)
+    path = Path(name)
+    source = path.read_text()
+    matches = list(THREE_WAY.finditer(source))
+    require(0 < len(matches) <= 8 and all(len(m[0]) < 24000 for m in matches), 'Unsupported source conflict')
+    approved = True
+    for match in reversed(matches):
+        replacement, safe = resolve_source(name, patch, source, match)
+        approved &= safe
+        source = source[:match.start()] + replacement + source[match.end():]
+    require(not re.search(r'^(<<<<<<<|\|{7}|=======|>>>>>>>)', source, re.M), 'Unresolved source markers')
+    original = subprocess.check_output(['git', 'show', ':2:' + name], text=True)
+    diff = ''.join(difflib.unified_diff(original.splitlines(True), source.splitlines(True), 'a/' + name, 'b/' + name))
+    require(diff, 'Source patch disappeared')
+    review = out / 'repairs'
+    review.mkdir(parents=True, exist_ok=True)
+    label = 'verified' if approved else 'review'
+    (review / f'{label}-{rev("REBASE_HEAD")}-{path.name}.diff').write_text(diff)
+    require(approved, f'Manual review required for {name}: changes exceed the registered transformations')
+    path.write_text(source)
+
+
 def probe():
     example = CONFLICT.fullmatch('<<<<<<< HEAD\n- Updated search\n=======\n- Added independent reports\n>>>>>>> patch\n')
     for model in MODELS:
         resolve_hunk('CHANGELOG.md', registry()[0]['intent'], example, (model,))
+    patch = next(p for p in registry() if p['id'] == 'distribution')
+    sample = ('<<<<<<< ours\nexport const APP_NAME: string = "omp"; // CLI name\n'
+              '||||||| base\nexport const APP_NAME: string = "omp";\n=======\n'
+              'export const APP_NAME: string = "ompx";\n>>>>>>> theirs\n')
+    result, safe = resolve_source('packages/utils/src/dirs.ts', patch, sample, THREE_WAY.fullmatch(sample))
+    require(safe and result == 'export const APP_NAME: string = "ompx"; // CLI name\n', 'Source probe failed')
 
 
-def repair(patch):
+def repair(patch, out):
     paths = git('diff', '--name-only', '--diff-filter=U', '-z').rstrip('\0').split('\0')
-    require(all(p and p in patch['auto_paths'] for p in paths), f'Manual review required: {paths}')
+    allowed = set(patch['auto_paths']) | set(patch.get('source_paths', {}))
+    require(all(p and p in allowed for p in paths), f'Manual review required: {paths}')
     for name in paths:
         path = Path(name)
         require(path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(Path.cwd()), 'Unsafe conflict')
         require(not any(fnmatch.fnmatch(name.lower(), pattern) for pattern in (
             '.*', 'ops/*', 'scripts/*', '*auth*', '*update*', '*secret*', '*test.*', '*release*', '*manifest*')),
             'Protected conflict')
+        if name in patch.get('source_paths', {}):
+            require(name.endswith('.ts') and '/src/' in name and patch['tests'], 'Missing source test policy')
+            repair_source(name, patch, out)
+            git('add', '--', name)
+            continue
+        require(name.endswith('/CHANGELOG.md'), 'Unsupported automatic repair')
         source = path.read_text()
-        # Only send conflicting hunks. Large changelogs and unrelated source stay local.
         matches = list(CONFLICT.finditer(source))
         require(0 < len(matches) <= 8 and all(len(m[0]) < 24000 for m in matches), 'Unsupported conflict size')
         for m in reversed(matches):
@@ -132,7 +215,7 @@ def plan(prefix, upstream, out):
         if fork != base:
             code = git('rebase', '--empty=stop', '--reapply-cherry-picks', '--onto', base, fork, check=False)
             while code:
-                repair(patch)
+                repair(patch, out)
                 code = git('-c', 'core.editor=true', 'rebase', '--continue', check=False)
         new[branch] = rev('HEAD')
         require(new[branch] != base, f'Patch disappeared: {branch}')

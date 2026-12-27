@@ -4,6 +4,33 @@
     "depends_on": [],
     "intent": "Keep ompx independent from omp. Preserve separate data, signed OMP-X updates and opt-in reporting.",
     "auto_paths": ["packages/coding-agent/CHANGELOG.md", "packages/utils/CHANGELOG.md", "packages/natives/CHANGELOG.md"],
+    "source_paths": {
+      "packages/utils/src/dirs.ts": [
+        ["App name (e.g. \"omp\")", "App name (e.g. \"ompx\")"],
+        ["APP_NAME: string = \"omp\"", "APP_NAME: string = \"ompx\""],
+        ["https://omp.sh/", "https://github.com/KamijoToma/ompx"],
+        ["`omp/${VERSION}`", "`${APP_NAME}/${VERSION}`"],
+        ["PI_CODING_AGENT_DIR", "OMPX_CODING_AGENT_DIR"],
+        ["PI_CONFIG_DIR", "OMPX_CONFIG_DIR"],
+        ["~/.omp/", "~/.ompx/"],
+        ["\"omp-crash.log\"", "`${APP_NAME}-crash.log`"]
+      ],
+      "packages/utils/src/logger.ts": [
+        ["filenamePrefix: \"omp\"", "filenamePrefix: APP_NAME"],
+        ["/^omp\\.", "/^ompx\\."],
+        ["/^\\.omp\\.", "/^\\.ompx\\."],
+        ["{ getLogsDir, localDay }", "{ APP_NAME, getLogsDir, localDay }"]
+      ],
+      "packages/coding-agent/src/cli/profile-alias.ts": [
+        ["{ normalizeProfileName }", "{ APP_NAME, normalizeProfileName }"],
+        ["\"omp-profiles.fish\"", "`${APP_NAME}-profiles.fish`"],
+        ["--wraps omp ", "--wraps ${APP_NAME} "],
+        ["OMP profile ", "OMP-X profile "]
+      ],
+      "packages/coding-agent/src/cli/config-cli.ts": [["| \"init-xdg\"", "| \"init-xdg\" | \"import-omp\""]],
+      "packages/coding-agent/src/cli/help-extra.ts": [["{ CONFIG_DIR_NAME }", "{ APP_NAME }"], ["omp --profile", "${APP_NAME} --profile"]],
+      "packages/coding-agent/src/cli/commands/init-xdg.ts": [["const APP_NAME = \"omp\";", "import { APP_NAME } from \"@oh-my-pi/pi-utils/dirs\";"]]
+    },
     "tests": [
       "packages/coding-agent/test/tools/report-tool-issue.test.ts",
       "packages/coding-agent/test/tools/report-tool-issue-consent.test.ts",
@@ -11,6 +38,10 @@
       "packages/coding-agent/test/update-cli.test.ts",
       "packages/coding-agent/test/config-cli.test.ts",
       "packages/utils/test/profiles.test.ts",
+      "packages/utils/test/dirs-xdg.test.ts",
+      "packages/utils/test/logger-contract.test.ts",
+      "packages/coding-agent/test/profile-alias.test.ts",
+      "packages/coding-agent/test/profile-cli.test.ts",
       "packages/natives/test/natives-dir-override.test.ts"
     ]
   }
