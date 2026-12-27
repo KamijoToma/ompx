@@ -51,7 +51,7 @@ function headRows(cx: PaintContext, term: SceneFrameTerm): string[] {
 	const room = Math.max(1, width - BODY_INDENT);
 	const rows = [""];
 	for (const row of gradientArt(LOGO, "truecolor")) rows.push(truncate(centered(row, width), width));
-	rows.push(centered(theme.style("strong", theme.fg("accent", "omp")), width));
+	rows.push(centered(theme.style("strong", theme.fg("accent", "OMPX")), width));
 	rows.push(centered(theme.fg("muted", term.step), width));
 	rows.push("");
 	rows.push(`${indent}${truncate(theme.style("strong", term.title), room)}`);

@@ -92,6 +92,10 @@ export function splashRows(theme: Theme, width: number, height: number, t: numbe
 			rows.push(truncate(`${" ".repeat(left)}${art[at]}`, width));
 			continue;
 		}
+		if (at === art.length && width >= 4) {
+			rows.push(centered(theme.style("strong", "OMPX"), width));
+			continue;
+		}
 		if (y > top + art.length && height >= 16) {
 			let shade = "";
 			for (let x = 0; x < width; x++) {

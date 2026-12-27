@@ -18,7 +18,7 @@ export default class Update extends Command {
 		plugins: Flags.boolean({ char: "l", description: "Update installed plugins", default: false }),
 		nightly: Flags.boolean({ description: "Switch to the nightly channel and update", default: false }),
 		rollback: Flags.boolean({
-			description: "Restore the previous OMP-X binary and disable auto-update",
+			description: "Restore the previous OMPX binary and disable auto-update",
 			default: false,
 		}),
 		stable: Flags.boolean({ description: "Switch back to the stable channel", default: false }),
