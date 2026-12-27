@@ -1,6 +1,6 @@
 /**
  * The omp brand mark for terminals: a block-grid logo painted with a diagonal
- * pink → violet → cyan gradient, the half-block `omp` wordmark, and the
+ * pink → violet → cyan gradient, the half-block OMPX wordmark, and the
  * intro animation (the gradient sweeping round while a highlight crosses it).
  */
 import type { ColorDepth } from "@oh-my-pi/pi-tui/theme/color";
@@ -11,11 +11,11 @@ export const LOGO: readonly string[] = ["████████████", 
 /** Columns of {@link LOGO}. */
 export const LOGO_WIDTH = 12;
 
-/** The `omp` wordmark in half-blocks, set beside the logo from its second row (the `p` descends a row). */
-export const WORDMARK: readonly string[] = ["▄▀▀▄ █▀▄▀▄ █▀▀▄", "▀▄▄▀ █ █ █ █▄▄▀", "           █"];
+/** OMPX in half-blocks, set beside the logo from its second row. */
+export const WORDMARK: readonly string[] = ["█▀▀█ █▄ ▄█ █▀▀█ ▀▄ ▄▀", "█  █ █ ▀ █ █▄▄█  ▄█▄ ", "▀▀▀▀ ▀   ▀ ▀    ▀   ▀"];
 
 /** Columns of {@link WORDMARK}. */
-export const WORDMARK_WIDTH = 15;
+export const WORDMARK_WIDTH = WORDMARK[0]!.length;
 
 /** Gradient stops along the diagonal (truecolor). */
 const STOPS: readonly (readonly [number, number, number])[] = [

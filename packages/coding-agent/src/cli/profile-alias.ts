@@ -121,7 +121,7 @@ const SHELLS: Record<ProfileAliasShell, ShellSpec> = {
 				`${APP_NAME}-profiles.fish`,
 			),
 		body: (aliasName, profile, command) => [
-			`function ${aliasName} --wraps ${APP_NAME} --description 'OMP-X profile ${profile}'`,
+			`function ${aliasName} --wraps ${APP_NAME} --description 'OMPX profile ${profile}'`,
 			`    command ${command.fish} --profile=${profile} $argv`,
 			"end",
 		],
