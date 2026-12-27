@@ -137,6 +137,8 @@ describe("error-id classification", () => {
 		"Client network socket disconnected before secure TLS connection was established",
 		'Codex: connection lost mid-reply (codex websocket: failed to get reader: received close frame: status = StatusServiceRestart and reason = "")',
 		"codex websocket: failed to get reader: received close frame: status = StatusTryAgainLater",
+		"codex websocket: failed to get reader: received close frame: status=1012",
+		"codex websocket: failed to get reader: received close frame: status = 1013 and reason = busy",
 		"ChatGPT: connection lost mid-reply (codex websocket: failed to get reader: failed to read frame header: local error: tls: bad record MAC)",
 		"Codex: connection lost mid-reply (codex websocket: failed to get reader: failed to read frame header: EOF)",
 		"codex websocket: failed to get reader: received close frame: status = StatusAbnormalClosure",
@@ -150,6 +152,8 @@ describe("error-id classification", () => {
 
 	it.each([
 		"Codex: connection lost mid-reply (websocket closed (1008))",
+		"codex websocket: failed to get reader: received close frame: status=1000 and reason = 1012",
+		"codex websocket: failed to get reader: received close frame: status = 10130",
 		"Codex: connection lost mid-reply (codex websocket: failed to get reader: received close frame: status = StatusPolicyViolation)",
 		"Codex: connection lost mid-reply (codex websocket: failed to get reader: received close frame: status = StatusNormalClosure)",
 		"ChatGPT: connection lost mid-reply (401 Unauthorized)",

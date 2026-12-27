@@ -598,7 +598,7 @@ describe("TurnRecovery replay-unsafe output classification", () => {
 		];
 
 		it.each<Row>([
-			...[...PYTHON, codexDrop].flatMap((e): Row[] => [
+			...[...PYTHON, codexDrop, "Codex websocket transport error: websocket closed (1012)"].flatMap((e): Row[] => [
 				[`committed text: ${e}`, python(e), [TEXT], [], undefined],
 				[`completed tool: ${e}`, python(e), [call()], [real()], "stream-stall"],
 				[`unresolved tool: ${e}`, python(e), [call()], [], undefined],
@@ -813,6 +813,7 @@ describe("TurnRecovery replay-unsafe output classification", () => {
 		"The socket connection was closed unexpectedly before the response completed",
 		codexDrop,
 		"Codex: connection lost mid-reply (unexpected EOF)",
+		"Codex websocket transport error: websocket closed (1013)",
 		// A proxy that cuts the upstream stream substitutes an in-band error frame for the missing terminal event.
 		"Anthropic stream envelope error: error frame received before message_stop (type=server_error code=upstream_stream_truncated): [upstream stream truncated (no completion event; 0 text chars)]",
 	])("resumes committed text after %s", errorMessage => {

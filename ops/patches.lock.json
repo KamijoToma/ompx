@@ -1,10 +1,10 @@
 {
   "upstream": "a5437f9f4403f4ea4347352bea1a2b22e7a82cd5",
-  "maintenance": "5b01e377f8fb51139d9c1a075862b511a7690370",
+  "maintenance": "6520bff66119117e7b4086384962ee71954ac7d4",
   "patches": {
     "patch/distribution": "9dc4899937469d7ce6eae96519923d2e86497771",
     "patch/rex-fork": "792ce3c86b5644fb8cb8d4969a2c3128c025ca90",
-    "patch/stream-recovery": "3f4ed26480431bba223cea6bbfef59149c0aa77b",
+    "patch/stream-recovery": "0e8db3de221e8cc2112061d2dbd8702a8244140f",
     "patch/proxy-models": "b78179fdfb32cc9eae26c4693d1a15a385050cb8"
   }
 }
