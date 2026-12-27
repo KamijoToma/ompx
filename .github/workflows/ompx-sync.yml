@@ -45,6 +45,14 @@ jobs:
         run: |
           python3 -I "$RUNNER_TEMP/policy/integrate.py" plan "$RUNNER_TEMP/candidate"
           if test -f "$RUNNER_TEMP/candidate/plan.json"; then echo changed=true >> "$GITHUB_OUTPUT"; fi
+      - name: Retain source repair diffs for review
+        if: always() && steps.plan.outcome != 'skipped'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: source-repairs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/candidate/repairs/*.diff
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Check both Magpie routes on dispatch and twice a week
         continue-on-error: ${{ github.event_name == 'schedule' }}
         env:
@@ -88,8 +96,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y clang libclang-dev libssl-dev cmake ninja-build pkg-config
           bash ops/build-linux-x64.sh "$(date -u +%Y.%-m%d).$GITHUB_RUN_NUMBER"
-          mapfile -t tests < <(jq -r '.[].tests[]' ops/patches.json)
+          jq -er '.[].tests[]' ops/patches.json > "$RUNNER_TEMP/tests"
+          mapfile -t tests < "$RUNNER_TEMP/tests"
           test "${#tests[@]}" -gt 0
+          for file in "${tests[@]}"; do test -f "$file"; done
           bun test "${tests[@]}"
   publish:
     needs: [plan, verify]

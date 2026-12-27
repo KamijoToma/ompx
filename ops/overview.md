@@ -23,6 +23,10 @@ OMP-X 是 [Oh My Pi](https://github.com/can1357/oh-my-pi) 的独立下游发行�
 
 维护环境变量 `OMPX_MAGPIE_URL` 指向兼容 OpenAI 的 HTTPS `/v1` 地址，环境密钥 `OMPX_MAGPIE_KEY` 仅授权 Kimi K3.2 Flash 和 ZCode GLM-5.3-Flash。OMP CLI 在临时目录内禁用工具和会话，按顺序调用这两条路线。主路线超时、调用失败或返回空响应时才切换。遇到拒绝或内容校验失败则停止。手动运行及每周二、五的定时任务使用合成冲突检查两条路线。
 
+源码冲突只处理 `ops/patches.json` 中 `source_paths` 列出的文件。Bot 用登记的替换规则从共同祖先复现下游修改，再把相同修改应用到上游新版。OMP 根据三方源码和局部上下文审查候选，明确批准后才能继续构建和测试。规则无法复现时，模型只能提出供人工审查的修改。
+
+在 Actions 的 `source-repairs-*` 工件中下载 `review-*.diff` 审查候选。`verified-*.diff` 仍须通过构建与测试。差异保留 14 天，模型拒绝或没有有效候选时不会生成差异。构建或测试失败时，可从 `integration-*` 工件下载完整候选，保留 7 天。
+
 在 `dist` 上手动运行 OMP-X Linux release，选择 `nightly` 首发，`promote` 将已签名版本晋升为 Stable，`restore-nightly` 或 `restore-stable` 恢复渠道。后三项填写不含 `v` 的版本号。恢复渠道不会强制客户端降级。
 
 沿用 [MIT 许可](LICENSE)，保留上游作者的版权声明。
