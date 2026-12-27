@@ -48,17 +48,17 @@ function restoreEnv(name: string, value: string | undefined): void {
 
 async function withTempConfigRoot<T>(run: () => Promise<T>): Promise<T> {
 	const originalProfile = getActiveProfile();
-	const originalConfigDir = process.env.PI_CONFIG_DIR;
-	const originalAgentDir = process.env.PI_CODING_AGENT_DIR;
+	const originalConfigDir = process.env.OMPX_CONFIG_DIR;
+	const originalAgentDir = process.env.OMPX_CODING_AGENT_DIR;
 	const configDirName = `.omp-sdk-session-${Snowflake.next()}`;
 	try {
-		process.env.PI_CONFIG_DIR = configDirName;
+		process.env.OMPX_CONFIG_DIR = configDirName;
 		setProfile(undefined);
 		return await run();
 	} finally {
 		setProfile(undefined);
-		restoreEnv("PI_CONFIG_DIR", originalConfigDir);
-		restoreEnv("PI_CODING_AGENT_DIR", originalAgentDir);
+		restoreEnv("OMPX_CONFIG_DIR", originalConfigDir);
+		restoreEnv("OMPX_CODING_AGENT_DIR", originalAgentDir);
 		setProfile(originalProfile);
 		// Release the `<configRoot>/agent/models.db` cache so Windows can delete the root.
 		closeModelCache();

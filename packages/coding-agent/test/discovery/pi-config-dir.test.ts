@@ -6,7 +6,7 @@ import { resolveClaudePaths } from "@oh-my-pi/pi-coding-agent/config/claude-path
 import { __resetDirsFromEnvForTests } from "@oh-my-pi/pi-utils";
 import { restoreEnvValue } from "../helpers/settings-test-state";
 
-const ENV_KEYS = ["PI_CONFIG_DIR", "PI_CODING_AGENT_DIR", "OMP_PROFILE", "PI_PROFILE", "CLAUDE_CONFIG_DIR"];
+const ENV_KEYS = ["OMPX_CONFIG_DIR", "OMPX_CODING_AGENT_DIR", "OMP_PROFILE", "PI_PROFILE", "CLAUDE_CONFIG_DIR"];
 const original = new Map(ENV_KEYS.map(key => [key, process.env[key]]));
 
 afterEach(() => {
@@ -18,9 +18,9 @@ describe("getConfigDirs user base", () => {
 	const agentDir = path.resolve(os.tmpdir(), "omp-custom-agent-dir");
 
 	test.each<[Record<string, string>, string, string]>([
-		[{ PI_CONFIG_DIR: ".config/omp" }, "commands", path.resolve(os.homedir(), ".config/omp", "agent", "commands")],
-		// #18684: `omp agents unpack` writes to $PI_CODING_AGENT_DIR/agents; discovery must read there too.
-		[{ PI_CODING_AGENT_DIR: agentDir }, "agents", path.join(agentDir, "agents")],
+		[{ OMPX_CONFIG_DIR: ".config/omp" }, "commands", path.resolve(os.homedir(), ".config/omp", "agent", "commands")],
+		// #18684: `omp agents unpack` writes to $OMPX_CODING_AGENT_DIR/agents; discovery must read there too.
+		[{ OMPX_CODING_AGENT_DIR: agentDir }, "agents", path.join(agentDir, "agents")],
 	])("env %p puts the %s user dir at %s", (env, subdir, expected) => {
 		// Apply directory env the way process startup does: set env, then rebuild the resolver.
 		for (const key of ENV_KEYS) restoreEnvValue(key, env[key]);

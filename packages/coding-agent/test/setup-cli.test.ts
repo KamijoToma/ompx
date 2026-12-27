@@ -18,7 +18,7 @@ async function runSetup(cwd: string, setupArgs: string[], overrides?: NodeJS.Pro
 		...process.env,
 		...overrides,
 		NO_COLOR: "1",
-		PI_CODING_AGENT_DIR: path.join(cwd, "agent"),
+		OMPX_CODING_AGENT_DIR: path.join(cwd, "agent"),
 	};
 	for (const name of ACTIVE_PYTHON_ENV_VARS) delete env[name];
 	const proc = Bun.spawn([process.execPath, cliEntry, "setup", ...setupArgs], {

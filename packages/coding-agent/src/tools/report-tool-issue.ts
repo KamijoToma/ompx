@@ -5,11 +5,7 @@
  * `<tool-name>: <concise description>`; the system prompt tells the model to run
  * `report_issue '<tool-name>: <concise description>'` when auto-QA is enabled.
  *
- * Enabled by default (`dev.autoqa` defaults to true); `PI_AUTO_QA=0` or an
- * explicit `dev.autoqa: false` short-circuits injection entirely. When the
- * user is only enabled by default (never configured `dev.autoqa` themselves),
- * a persisted `dev.autoqaConsent: "denied"` also disables injection so a "No"
- * in the consent dialog fully turns the feature off.
+ * OMP-X requires explicit opt-in through `dev.autoqa` or `PI_AUTO_QA`.
  * Records grievances to a local SQLite database; never throws from the tool's
  * execution path.
  *
@@ -21,8 +17,7 @@
  * read the persisted decision live without prompting. `PI_AUTO_QA_PUSH=1` bypasses
  * the dialog for headless environments.
  *
- * When the user grants consent, push is automatically active against the
- * bundled endpoint (`dev.autoqaPush.endpoint`, default `qa.omp.sh`). Each
+ * Uploads require consent and a configured `dev.autoqaPush.endpoint`. Each
  * insert schedules a background flush that POSTs pending rows and marks them
  * pushed on HTTP 2xx. Rows the collector permanently refuses (400/413/422) are
  * isolated by bisecting the batch and parked with the server's error, so a
@@ -225,11 +220,7 @@ function resolveToolSource(session: ToolSession, tool: string): string {
 /**
  * Whether Auto-QA is active for this session.
  *
- * Precedence: explicit `dev.autoqa` (env `PI_AUTO_QA` or any settings layer) >
- * default-on unless the user previously denied consent. The denial veto only
- * applies to the default: explicitly configuring `dev.autoqa: true` re-enables
- * injection (recording still no-ops until consent is granted). Without settings,
- * only the env flag can enable it.
+ * Enabling the tool does not grant consent to record reports.
  */
 export function isAutoQaEnabled(settings?: Settings): boolean {
 	if (!settings) return cfgDevAutoqa.envValue() ?? false;

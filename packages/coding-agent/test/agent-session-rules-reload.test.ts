@@ -23,13 +23,13 @@ const newKit = () => new LeanSessionKit("pi-rules-reload-", { keys: ["openai"] }
  * delete it.
  */
 function redirectAgentDir(dir: string): Disposable {
-	const original = process.env.PI_CODING_AGENT_DIR;
+	const original = process.env.OMPX_CODING_AGENT_DIR;
 	setAgentDir(dir);
 	return {
 		[Symbol.dispose]() {
 			closeModelCache();
 			setAgentDir(original || path.join(getConfigRootDir(), "agent"));
-			if (!original) delete process.env.PI_CODING_AGENT_DIR;
+			if (!original) delete process.env.OMPX_CODING_AGENT_DIR;
 		},
 	};
 }
