@@ -1,7 +1,7 @@
 /** @jsxImportSource @oh-my-pi/pi-tui */
 /**
  * The "new version available" notice: natively a download notice row; a text
- * terminal draws it boxed by warning rules (`Update Available`, then the
+ * terminal draws it boxed by warning rules (`OMPX Update Available`, then the
  * command to run).
  */
 import type { JSXNode } from "@oh-my-pi/pi-tui";
@@ -10,12 +10,12 @@ import { bold } from "@oh-my-pi/pi-tui/theme/theme";
 import { AnsiText } from "../../ui/transcript/ansi-text";
 import { Notice } from "../../ui/transcript/messages/notices";
 
-const UPDATE_COMMAND = "omp update";
+const UPDATE_COMMAND = "ompx update";
 
 export function UpdateNotice(props: { readonly version: string }): JSXNode {
 	const prefix = `New version ${props.version} is available. Run: `;
 	const theme = currentTheme();
-	const title = bold(theme.fg("warning", "Update Available"));
+	const title = bold(theme.fg("warning", "OMPX Update Available"));
 	const rule = (): JSXNode => (
 		<canvas paint={width => [theme.fg("warning", theme.symbols.box.horizontal.repeat(width))]} />
 	);
@@ -24,7 +24,7 @@ export function UpdateNotice(props: { readonly version: string }): JSXNode {
 			tone="info"
 			icon="download"
 			message={[
-				{ t: "Update available", s: "strong" },
+				{ t: "OMPX update available", s: "strong" },
 				{ t: ` · New version ${props.version} is available. Run ` },
 				{ t: UPDATE_COMMAND, s: "code" },
 			]}

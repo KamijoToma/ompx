@@ -54,11 +54,7 @@ function copiesPromptExample(title: string, customSystemPrompt: string | undefin
 	return customSystemPrompt === undefined && TITLE_SYSTEM_EXAMPLE_TITLES.has(title.trim().toLowerCase());
 }
 
-// Plain π, not the nerd-font `icon.omp` glyph: window/tab titles render in the
-// OS UI font, which has no nerd-font PUA coverage.
-const DEFAULT_TERMINAL_TITLE = "π";
-/** The native tab title without a session name. */
-const NATIVE_TERMINAL_TITLE = "omp";
+const DEFAULT_TERMINAL_TITLE = "OMPX";
 const TERMINAL_TITLE_CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f]/g;
 
 /**
@@ -968,13 +964,13 @@ function titleShowsState(): boolean {
 }
 
 /**
- * Compose the terminal title from the `π` brand, a state-carrying separator, and
+ * Compose the terminal title from the `OMPX` brand, a state-carrying separator, and
  * the session label. Pure (no I/O) so the state→separator contract is testable:
- *   - `idle` (user's turn):  `π > label`;
- *   - `working`:             `π ⠙ label` (static `π : label` under WSL, or when `staticSpinner` is set);
- *   - `attention`:           `π ! label`;
- *   - disabled:              `π: label`.
- * Without a label the separator trails the brand (`π >`) so the state stays visible.
+ *   - `idle` (user's turn):  `OMPX > label`;
+ *   - `working`:             `OMPX ⠙ label` (static `OMPX : label` under WSL, or when `staticSpinner` is set);
+ *   - `attention`:           `OMPX ! label`;
+ *   - disabled:              `OMPX: label`.
+ * Without a label the separator trails the brand (`OMPX >`) so the state stays visible.
  * The `working` separator cycles `TERMINAL_TITLE_SPINNER_STYLES[style]`; `style`
  * defaults to `centered`, the `tui.titleSpinner` default.
  * `staticSpinner` is the caller's own reasons to pin the working separator: the
@@ -1010,7 +1006,7 @@ export function buildTerminalTitleWithState(
  * itself, so there is no brand or state separator.
  */
 export function buildNativeTerminalTitle(sessionName: string | undefined, pullRequest: number | undefined): string {
-	const name = sessionName ?? NATIVE_TERMINAL_TITLE;
+	const name = sessionName ?? DEFAULT_TERMINAL_TITLE;
 	return pullRequest === undefined ? name : `${name} · #${pullRequest}`;
 }
 
@@ -1216,7 +1212,7 @@ export function initTerminalTitleState(): void {
 	// state — a frozen spinner frame. Mirror the enable path and re-arm.
 	if (terminalTitleRuntime.state === "working" && titleShowsState()) startTerminalTitleSpinner();
 	// A TSP terminal takes the plain native title while it renders; the
-	// classic `π > label` (and its spinner) comes back when it stops.
+	// classic `OMPX > label` (and its spinner) comes back when it stops.
 	terminalTitleRuntime.unwatchNative ??= createRoot(dispose => {
 		let previous = untrack(nativeRendering);
 		effect(() => {
@@ -1237,7 +1233,7 @@ export function initTerminalTitleState(): void {
  * Stop the spinner timer and latch the runtime off; call on session/UI teardown.
  * The latch is the load-bearing half: `shutdown()` disposes and restores the shell
  * title BEFORE it unsubscribes the session, so a live `#handleAgentStart` in that
- * window would otherwise re-arm the spinner and write `π ⠋ …` into the parent
+ * window would otherwise re-arm the spinner and write `OMPX ⠋ …` into the parent
  * shell's tab. Released only by {@link initTerminalTitleState}.
  */
 export function disposeTerminalTitleState(): void {

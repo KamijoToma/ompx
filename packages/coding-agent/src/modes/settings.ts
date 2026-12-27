@@ -1827,7 +1827,7 @@ export const cfgStartupCheckUpdate = register({
 		tab: "interaction",
 		group: "Startup & Updates",
 		label: "Check for Updates",
-		description: "Check for omp updates on startup",
+		description: "Check for OMPX updates on startup",
 	},
 });
 
@@ -1840,10 +1840,10 @@ export const cfgUpdateChannel = register({
 		tab: "interaction",
 		group: "Startup & Updates",
 		label: "Update Channel",
-		description: "Update channel used by omp update and the startup update check",
+		description: "Update channel used by ompx update and the startup update check",
 		options: [
 			{ value: "stable", label: "Stable" },
-			{ value: "canary", label: "Canary" },
+			{ value: "canary", label: "Nightly" },
 		],
 	},
 });
@@ -1862,7 +1862,7 @@ export const cfgUpdateAuto = register({
 		tab: "interaction",
 		group: "Startup & Updates",
 		label: "Auto Update",
-		description: "Install omp updates in the background on startup; the next launch runs the new version",
+		description: "Install OMPX updates in the background on startup for the next launch",
 	},
 });
 

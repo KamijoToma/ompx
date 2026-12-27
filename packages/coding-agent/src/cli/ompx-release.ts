@@ -18,18 +18,18 @@ export interface OmpxRelease {
 async function fetchAsset(url: string, signal: AbortSignal): Promise<Response> {
 	const token = process.env.OMPX_RELEASE_TOKEN?.trim();
 	if (!token) return fetch(url, { signal, cache: "no-store" });
-	if (!url.startsWith(`${releases}/`)) throw new Error("Unexpected OMP-X release origin");
+	if (!url.startsWith(`${releases}/`)) throw new Error("Unexpected OMPX release origin");
 	const [tag, file] = url.slice(releases.length + 1).split("/");
 	const api = "https://api.github.com/repos/KamijoToma/ompx/releases";
 	const headers = { Authorization: `Bearer ${token}` };
 	const info = await fetch(`${api}/tags/${encodeURIComponent(tag)}`, { headers, signal, redirect: "error" });
-	if (!info.ok) throw new Error(`Cannot read OMP-X release ${tag}: HTTP ${info.status}`);
+	if (!info.ok) throw new Error(`Cannot read OMPX release ${tag}: HTTP ${info.status}`);
 	const release: unknown = await info.json();
 	const asset: unknown =
 		isRecord(release) && Array.isArray(release.assets)
 			? release.assets.find((entry: unknown) => isRecord(entry) && entry.name === file)
 			: undefined;
-	if (!isRecord(asset) || !Number.isSafeInteger(asset.id)) throw new Error(`Missing OMP-X asset ${file}`);
+	if (!isRecord(asset) || !Number.isSafeInteger(asset.id)) throw new Error(`Missing OMPX asset ${file}`);
 	const response = await fetch(`${api}/assets/${asset.id}`, {
 		headers: { ...headers, Accept: "application/octet-stream" },
 		signal,
@@ -63,7 +63,7 @@ export function verifyOmpxRelease(
 	channel: "nightly" | "stable",
 	key: string,
 ): OmpxRelease {
-	if (!verify("RSA-SHA256", bytes, key, signature)) throw new Error("Invalid OMP-X release signature");
+	if (!verify("RSA-SHA256", bytes, key, signature)) throw new Error("Invalid OMPX release signature");
 	const index: unknown = JSON.parse(new TextDecoder().decode(bytes));
 	if (
 		!isRecord(index) ||
@@ -73,7 +73,7 @@ export function verifyOmpxRelease(
 		!/^\d{4}\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/.test(index.version) ||
 		!isRecord(index.assets)
 	) {
-		throw new Error(`Invalid OMP-X ${channel} release index`);
+		throw new Error(`Invalid OMPX ${channel} release index`);
 	}
 	const host = `${process.platform}-${process.arch}`;
 	const asset = index.assets[host];
@@ -84,7 +84,7 @@ export function verifyOmpxRelease(
 		typeof asset.sha256 !== "string" ||
 		!/^[a-f0-9]{64}$/i.test(asset.sha256)
 	) {
-		throw new Error(`No valid OMP-X release asset for ${host}`);
+		throw new Error(`No valid OMPX release asset for ${host}`);
 	}
 	return {
 		version: index.version,
@@ -113,6 +113,6 @@ export async function downloadOmpxRelease(
 		},
 	});
 	await pipeline(response.body, verifier, fs.createWriteStream(target, { flags: "wx", mode: 0o600 }));
-	if (hash.digest("hex") !== release.sha256) throw new Error("OMP-X download SHA-256 mismatch");
+	if (hash.digest("hex") !== release.sha256) throw new Error("OMPX download SHA-256 mismatch");
 	await fs.promises.chmod(target, 0o755);
 }
