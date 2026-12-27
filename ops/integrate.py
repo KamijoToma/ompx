@@ -195,7 +195,7 @@ def repair(patch, out):
     git('diff', '--cached', '--check')
 
 
-def plan(prefix, upstream, out):
+def plan(prefix, upstream, out, trial=False):
     require(not git('status', '--porcelain', '--untracked-files=no'), 'Use a clean disposable checkout')
     require(not (out / 'plan.json').exists(), 'Choose a fresh output directory')
     patches = registry()
@@ -211,7 +211,12 @@ def plan(prefix, upstream, out):
         head = old[branch]
         git('switch', '--detach', head)
         fork = git('merge-base', head, old['main'])
-        require(fork != head and not git('rev-list', '--merges', fork + '..' + head), f'Expected a linear patch: {branch}')
+        require(fork != head, f'Empty patch: {branch}')
+        for merge in git('rev-list', '--merges', fork + '..' + head).splitlines():
+            # A GitHub merge button can wrap an otherwise linear repair in a redundant merge.
+            parents = git('show', '-s', '--format=%P', merge).split()
+            require(len(parents) == 2 and git('merge-base', '--is-ancestor', *parents, check=False) == 0
+                    and git('diff', '--quiet', parents[1], merge, check=False) == 0, f'Nonlinear patch: {branch}')
         if fork != base:
             code = git('rebase', '--empty=stop', '--reapply-cherry-picks', '--onto', base, fork, check=False)
             while code:
@@ -231,7 +236,7 @@ def plan(prefix, upstream, out):
     git('restore', '--source', old['maintenance'], '--staged', '--worktree', '--', 'ops')
     workflows = Path('.github/workflows')
     workflows.mkdir(parents=True, exist_ok=True)
-    for name in ['sync', 'release']:
+    for name in ['sync', 'release', 'check']:
         shutil.copyfile(f'ops/{name}.yml', workflows / f'ompx-{name}.yml')
     lock = {'upstream': base, 'maintenance': old['maintenance'], 'patches': {b: new[b] for b in new if b != 'main'}}
     Path('ops/patches.lock.json').write_text(json.dumps(lock, indent=2) + '\n')
@@ -240,6 +245,16 @@ def plan(prefix, upstream, out):
     shutil.copyfile('ops/overview.md', 'README.md')
     shutil.copy2('ops/install.sh', 'scripts/install.sh')
     git('add', '-f', 'ops/patches.lock.json', '.github/workflows', 'scripts/install.sh', 'README.md')
+    if trial:
+        # The deliberately broken build exists only in the disposable candidate bundle.
+        for file in ('rex.ts', 'request.ts'):
+            path = Path('packages/coding-agent/src/subprocess/terminal-launch') / file
+            require(path.resolve() == Path.cwd() / path and path.is_file(), 'Invalid trial path')
+            text = path.read_text()
+            damaged, count = re.subn(r'(?m)^(import [^\n]+ from "[^"\n]+)";', r'\1;', text, count=1)
+            require(count == 1, 'No trial import found')
+            path.write_text(damaged)
+            git('add', '--', str(path))
     tree = git('write-tree')
     if tree == git('rev-parse', old['dist'] + '^{tree}'):
         print('Already integrated')
@@ -252,7 +267,7 @@ def plan(prefix, upstream, out):
             git('update-ref', refs[-1], sha)
     out.mkdir(exist_ok=True, parents=True)
     git('bundle', 'create', str(out / 'candidate.bundle'), *refs, '--not', *old.values())
-    (out / 'plan.json').write_text(json.dumps({'old': old, 'new': new}, indent=2) + '\n')
+    (out / 'plan.json').write_text(json.dumps({'old': old, 'new': new, 'trial': trial}, indent=2) + '\n')
 
 
 def load(out):
@@ -272,6 +287,7 @@ def load(out):
 
 
 def publish(out):
+    require(not json.loads((out / 'plan.json').read_text()).get('trial'), 'Trial candidates cannot be published')
     old, new = load(out)
     require(rev('HEAD') == old['maintenance'], 'Maintenance changed')
     require(git('merge-base', '--is-ancestor', old['main'], new['main'], check=False) == 0, 'Not a fast-forward')
@@ -280,7 +296,7 @@ def publish(out):
     lock = json.loads(git('show', new['dist'] + ':ops/patches.lock.json'))
     require(lock == {'upstream': new['main'], 'maintenance': old['maintenance'],
                      'patches': {b: s for b, s in new.items() if b.startswith('patch/')}}, 'Provenance mismatch')
-    workflows = {f'.github/workflows/ompx-{name}.yml': f'ops/{name}.yml' for name in ('sync', 'release')}
+    workflows = {f'.github/workflows/ompx-{name}.yml': f'ops/{name}.yml' for name in ('sync', 'release', 'check')}
     require(set(git('ls-tree', '-r', '--name-only', new['dist'], '.github/workflows').splitlines()) == set(workflows),
             'Unexpected workflow set')
     for path, source in workflows.items():
@@ -302,6 +318,7 @@ if __name__ == '__main__':
     parser.add_argument('action', choices=['plan', 'checkout', 'publish', 'probe'])
     parser.add_argument('output', type=Path, nargs='?')
     parser.add_argument('--prefix', default='refs/remotes/origin/')
+    parser.add_argument('--trial', action='store_true')
     parser.add_argument('--upstream', default='refs/remotes/upstream/main')
     opts = parser.parse_args()
     if opts.action == 'probe':
@@ -310,7 +327,7 @@ if __name__ == '__main__':
     require(opts.output, 'Specify the candidate directory')
     output = opts.output.resolve()
     if opts.action == 'plan':
-        plan(opts.prefix, opts.upstream, output)
+        plan(opts.prefix, opts.upstream, output, opts.trial)
     elif opts.action == 'checkout':
         git('switch', '--detach', load(output)[1]['dist'])
     else:

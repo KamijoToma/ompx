@@ -44,5 +44,46 @@
       "packages/coding-agent/test/profile-cli.test.ts",
       "packages/natives/test/natives-dir-override.test.ts"
     ]
+  },
+  {
+    "id": "rex-fork",
+    "upstream_pr": 21865,
+    "depends_on": [],
+    "intent": "Launch /fork in Rex panes or tabs without interrupting the current session. Respect nested multiplexers, Tern precedence and argv boundaries.",
+    "auto_paths": [],
+    "repair_paths": [
+      "packages/coding-agent/src/subprocess/terminal-launch/rex.ts",
+      "packages/coding-agent/src/subprocess/terminal-launch/providers.ts",
+      "packages/coding-agent/src/subprocess/terminal-launch/request.ts",
+      "packages/coding-agent/src/subprocess/terminal-launch/types.ts",
+      "packages/coding-agent/src/subprocess/terminal-launch/validate.ts"
+    ],
+    "tests": [
+      "packages/coding-agent/test/terminal-launch.test.ts",
+      "packages/coding-agent/test/modes/controllers/fork-command.test.ts",
+      "packages/coding-agent/test/interactive-mode-fork-placement.test.ts"
+    ]
+  },
+  {
+    "id": "stream-recovery",
+    "upstream_pr": 22310,
+    "depends_on": [],
+    "intent": "Recognize transient Codex mid-reply EOF, TLS frame failures and restart closes. Never replay unfinished tools or retry policy or authentication failures.",
+    "auto_paths": [],
+    "repair_paths": ["packages/ai/src/error/flags.ts", "packages/coding-agent/src/session/turn-recovery.ts"],
+    "tests": [
+      "packages/ai/test/error-id.test.ts",
+      "packages/ai/test/providers/openai-codex-error.test.ts",
+      "packages/coding-agent/test/turn-recovery-replay-unsafe.test.ts"
+    ]
+  },
+  {
+    "id": "proxy-models",
+    "upstream_pr": 17167,
+    "depends_on": [],
+    "intent": "Recover reviewed logical model capabilities on proxy routes, preserving exact matches, opaque routes and provider-specific thinking behavior. Keep model policy in KDL.",
+    "auto_paths": [],
+    "repair_paths": ["packages/catalog/src/identity/reference.ts"],
+    "tests": ["packages/catalog/test/gateway-reference.test.ts", "packages/coding-agent/test/model-discovery.test.ts"]
   }
 ]
