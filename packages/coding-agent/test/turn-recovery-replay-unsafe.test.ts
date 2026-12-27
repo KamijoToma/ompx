@@ -568,6 +568,8 @@ describe("TurnRecovery replay-unsafe output classification", () => {
 		}
 	});
 
+	const codexDrop =
+		"ChatGPT: connection lost mid-reply (codex websocket: failed to get reader: failed to read frame header: local error: tls: bad record MAC)";
 	describe("resolved interrupted tool turns", () => {
 		const cursor = (errorMessage: string): Partial<AssistantMessage> => ({ provider: "cursor", errorMessage });
 		// Production persists the Transient flag that ProviderResponseError(kind: "incomplete-stream") attaches.
@@ -596,7 +598,7 @@ describe("TurnRecovery replay-unsafe output classification", () => {
 		];
 
 		it.each<Row>([
-			...PYTHON.flatMap((e): Row[] => [
+			...[...PYTHON, codexDrop].flatMap((e): Row[] => [
 				[`committed text: ${e}`, python(e), [TEXT], [], undefined],
 				[`completed tool: ${e}`, python(e), [call()], [real()], "stream-stall"],
 				[`unresolved tool: ${e}`, python(e), [call()], [], undefined],
@@ -669,7 +671,7 @@ describe("TurnRecovery replay-unsafe output classification", () => {
 			expect(withTail(message, tail).classifyResolvedInterruptedToolTurn(message)).toBe(expected);
 		});
 
-		it.each([...PYTHON, INTERNAL])("never replays %s", errorMessage => {
+		it.each([...PYTHON, codexDrop, INTERNAL])("never replays %s", errorMessage => {
 			const extra = errorMessage === INTERNAL ? cursor(INTERNAL) : python(errorMessage);
 			for (const [content, tail] of [
 				[[TEXT], []],
@@ -809,6 +811,8 @@ describe("TurnRecovery replay-unsafe output classification", () => {
 		"Stream closed with error code NGHTTP2_INTERNAL_ERROR",
 		"OpenAI responses stream closed before a terminal response event was received",
 		"The socket connection was closed unexpectedly before the response completed",
+		codexDrop,
+		"Codex: connection lost mid-reply (unexpected EOF)",
 		// A proxy that cuts the upstream stream substitutes an in-band error frame for the missing terminal event.
 		"Anthropic stream envelope error: error frame received before message_stop (type=server_error code=upstream_stream_truncated): [upstream stream truncated (no completion event; 0 text chars)]",
 	])("resumes committed text after %s", errorMessage => {
