@@ -1,0 +1,127 @@
+name: OMP-X patch status
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '42 19 * * *'
+  workflow_run:
+    workflows: [OMP-X daily integration]
+    types: [completed]
+    branches: [dist]
+  pull_request_target:
+    types: [opened, reopened, closed]
+    branches: [dist]
+permissions: {}
+concurrency:
+  group: ompx-patch-status
+  cancel-in-progress: false
+jobs:
+  scan:
+    if: github.repository == 'KamijoToma/ompx' && github.ref == 'refs/heads/dist'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      candidates: ${{ steps.scan.outputs.candidates }}
+      maintenance: ${{ steps.scan.outputs.maintenance }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: maintenance
+          fetch-depth: 0
+          persist-credentials: false
+      - &fetch
+        run: git fetch --no-tags https://github.com/can1357/oh-my-pi.git refs/heads/main:refs/remotes/upstream/main
+      - id: scan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "maintenance=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          python3 -I ops/absorb.py scan "$RUNNER_TEMP/plan"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: absorption-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/plan/absorption.json
+          if-no-files-found: error
+          retention-days: 14
+  validate:
+    needs: scan
+    if: needs.scan.outputs.candidates != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        id: ${{ fromJSON(needs.scan.outputs.candidates) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ needs.scan.outputs.maintenance }}
+          fetch-depth: 0
+          persist-credentials: false
+      - *fetch
+      - &download
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: absorption-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/plan
+      - env:
+          ID: ${{ matrix.id }}
+        run: python3 -I ops/absorb.py prepare "$RUNNER_TEMP/plan" "$ID"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: .bun-version
+      - env:
+          CARGO_BUILD_JOBS: 2
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang libclang-dev libssl-dev cmake ninja-build pkg-config
+          bun install --frozen-lockfile
+          OMP_NATIVE_CARGO_PROFILE=ci bun run build:native
+          mapfile -t tests < "$RUNNER_TEMP/plan/tests.txt"
+          test "${#tests[@]}" -gt 0
+          bun test "${tests[@]}" --bail
+  retire:
+    needs: [scan, validate]
+    if: needs.validate.result == 'success'
+    strategy:
+      matrix:
+        id: ${{ fromJSON(needs.scan.outputs.candidates) }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - &trusted
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: maintenance
+          fetch-depth: 0
+      - *fetch
+      - *download
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          ID: ${{ matrix.id }}
+        run: python3 -I ops/absorb.py propose "$RUNNER_TEMP/plan" "$ID"
+  dashboard:
+    needs: [scan, validate, retire]
+    if: ${{ !cancelled() && needs.scan.result == 'success' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: read
+    steps:
+      - *trusted
+      - *fetch
+      - *download
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VALIDATION: ${{ needs.validate.result }}
+          RETIREMENT: ${{ needs.retire.result }}
+        run: |
+          git config user.name 'OMP-X Bot'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python3 -I ops/dashboard.py "$RUNNER_TEMP/plan" --publish

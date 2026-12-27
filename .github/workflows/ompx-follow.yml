@@ -1,0 +1,156 @@
+name: OMP-X discussion follow-up
+on:
+  issues:
+    types: [opened, reopened]
+  issue_comment:
+    types: [created]
+  pull_request_target:
+    types: [opened, reopened, ready_for_review]
+    branches: [dist]
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+    inputs:
+      number:
+        type: string
+        required: false
+        description: Issue or PR number, empty scans recent activity
+permissions: {}
+concurrency:
+  group: follow-${{ github.event.issue.number || github.event.pull_request.number || inputs.number || 'scan' }}
+  cancel-in-progress: false
+jobs:
+  route:
+    if: github.repository == 'KamijoToma/ompx' && github.ref == 'refs/heads/dist' && (github.actor != 'github-actions[bot]' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      actions: write
+    outputs:
+      number: ${{ steps.pick.outputs.number }}
+      since: ${{ steps.pick.outputs.since }}
+      maintenance: ${{ steps.pick.outputs.maintenance }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: maintenance
+          persist-credentials: false
+          sparse-checkout: ops
+      - id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TOPIC: ${{ github.event.issue.number || github.event.pull_request.number || inputs.number }}
+        run: |
+          echo "maintenance=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          python3 -I ops/follow.py scan
+      - if: steps.pick.outputs.numbers != '[]' && !steps.pick.outputs.number
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QUEUE: ${{ steps.pick.outputs.numbers }}
+        run: |
+          for number in $(jq -r '.[]' <<< "$QUEUE"); do
+            gh workflow run ompx-follow.yml --ref dist -f number="$number"
+          done
+  discuss:
+    needs: route
+    if: needs.route.outputs.number != ''
+    environment: ompx-maintenance
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    outputs:
+      edit: ${{ steps.decide.outputs.edit }}
+      reply: ${{ steps.decide.outputs.reply }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ needs.route.outputs.maintenance }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: .bun-version
+      - run: |
+          cd "$RUNNER_TEMP"
+          npm install --prefix runner --ignore-scripts @oh-my-pi/pi-coding-agent@19.8.14
+          echo "$RUNNER_TEMP/runner/node_modules/.bin" >> "$GITHUB_PATH"
+      - id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ needs.route.outputs.number }}
+          SINCE: ${{ fromJSON(needs.route.outputs.since) }}
+          OMPX_MAGPIE_URL: ${{ vars.OMPX_MAGPIE_URL }}
+          OMPX_MAGPIE_KEY: ${{ secrets.OMPX_MAGPIE_KEY }}
+        run: python3 -I ops/follow.py discuss
+      - if: steps.decide.outputs.reply == 'true'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: discussion-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/discussion/response.json
+          retention-days: 7
+          if-no-files-found: error
+  verify:
+    needs: [route, discuss]
+    if: needs.discuss.outputs.edit == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    outputs:
+      tree: ${{ steps.prepare.outputs.tree }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ needs.route.outputs.maintenance }}
+          fetch-depth: 0
+          persist-credentials: false
+      - &response
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: discussion-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/discussion
+      - id: prepare
+        run: |
+          git config user.name 'OMP-X Bot'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch --no-tags https://github.com/can1357/oh-my-pi.git refs/heads/main:refs/remotes/upstream/main
+          cp -R ops "$RUNNER_TEMP/policy"
+          python3 -I "$RUNNER_TEMP/policy/follow.py" verify
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: .bun-version
+      - env:
+          CARGO_BUILD_JOBS: 2
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang libclang-dev libssl-dev cmake ninja-build pkg-config
+          bash ops/verify.sh
+  respond:
+    needs: [route, discuss, verify]
+    if: ${{ !cancelled() && needs.discuss.result == 'success' && needs.discuss.outputs.reply == 'true' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write
+      pull-requests: write
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ needs.route.outputs.maintenance }}
+          fetch-depth: 0
+      - *response
+      - env:
+          NUMBER: ${{ needs.route.outputs.number }}
+          VERIFIED: ${{ needs.verify.result }}
+          TESTED_TREE: ${{ needs.verify.outputs.tree }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'OMP-X Bot'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          cp -R ops "$RUNNER_TEMP/policy"
+          python3 -I "$RUNNER_TEMP/policy/follow.py" finish

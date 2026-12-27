@@ -11,6 +11,7 @@ import subprocess
 import tempfile
 
 OPS = Path(__file__).resolve().parent
+WORKFLOWS = ('sync', 'release', 'check', 'follow', 'status')
 
 
 def git(*args, check=True, text=None):
@@ -236,7 +237,7 @@ def plan(prefix, upstream, out, trial=False):
     git('restore', '--source', old['maintenance'], '--staged', '--worktree', '--', 'ops')
     workflows = Path('.github/workflows')
     workflows.mkdir(parents=True, exist_ok=True)
-    for name in ['sync', 'release', 'check']:
+    for name in WORKFLOWS:
         shutil.copyfile(f'ops/{name}.yml', workflows / f'ompx-{name}.yml')
     lock = {'upstream': base, 'maintenance': old['maintenance'], 'patches': {b: new[b] for b in new if b != 'main'}}
     Path('ops/patches.lock.json').write_text(json.dumps(lock, indent=2) + '\n')
@@ -296,7 +297,7 @@ def publish(out):
     lock = json.loads(git('show', new['dist'] + ':ops/patches.lock.json'))
     require(lock == {'upstream': new['main'], 'maintenance': old['maintenance'],
                      'patches': {b: s for b, s in new.items() if b.startswith('patch/')}}, 'Provenance mismatch')
-    workflows = {f'.github/workflows/ompx-{name}.yml': f'ops/{name}.yml' for name in ('sync', 'release', 'check')}
+    workflows = {f'.github/workflows/ompx-{name}.yml': f'ops/{name}.yml' for name in WORKFLOWS}
     require(set(git('ls-tree', '-r', '--name-only', new['dist'], '.github/workflows').splitlines()) == set(workflows),
             'Unexpected workflow set')
     for path, source in workflows.items():
