@@ -202,7 +202,7 @@ export const PYTHON_HTTP_INCOMPLETE_CHUNK_PATTERN =
 export const CODEX_HTTP_BODY_READ_ERROR_PATTERN = /\btransport error reading codex response body\b/i;
 /** Match the gateway's specific read failure, never just the wrapper or a close frame's free-form reason. */
 export const CODEX_MID_REPLY_DROP_PATTERN =
-	/\b(?:Codex|ChatGPT): connection lost mid-reply \((?:unexpected )?EOF\)|\bcodex websocket: failed to get reader: (?:failed to read frame header: (?:(?:unexpected )?EOF\b|local error: tls: bad record MAC\b)|received close frame: status = Status(?:ServiceRestart|TryAgainLater|AbnormalClosure)\b)/i;
+	/\b(?:Codex|ChatGPT): connection lost mid-reply \((?:unexpected )?EOF\)|\bcodex websocket: failed to get reader: (?:failed to read frame header: (?:(?:unexpected )?EOF\b|local error: tls: bad record MAC\b)|received close frame:\s*status\s*=\s*(?:Status(?:ServiceRestart|TryAgainLater|AbnormalClosure)|101[23])\b)/i;
 
 const RESPONSES_REQUEST_BODY_READ_TIMEOUT_PATTERN = /\btimed out reading request body\b/i;
 

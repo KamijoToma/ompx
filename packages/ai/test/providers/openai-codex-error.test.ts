@@ -40,6 +40,14 @@ describe("isRetryableCodexFailureEvent", () => {
 			true,
 		],
 		[{ code: "content_filter", message: "ChatGPT: connection lost mid-reply (unexpected EOF)" }, false],
+		[{ error: { code: "authentication_error", message: "Please retry your request shortly" } }, false],
+		[{ response: { error: { type: "PERMISSION_ERROR", message: "temporary server error" } } }, false],
+		[{ code: "insufficient_quota", message: "service unavailable" }, false],
+		[{ code: "context_length_exceeded", message: "processing your request" }, false],
+		[
+			{ code: "api_error", message: "codex websocket: failed to get reader: received close frame: status=1013" },
+			true,
+		],
 		...["generic provider failure", "malformed chunk footer", resets(8, "True"), resets(2, "False")].map(
 			message => [{ type: "error", error: { type: "api_error", message } }, false] as const,
 		),
