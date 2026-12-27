@@ -351,6 +351,19 @@ const CODEX_RETRYABLE_EVENT_CODES = new Set([
  * server-side support is picked up once it ships.
  */
 const unsupportedSteeringLanes = new LRUCache<string, true>({ max: 256, ttl: 4 * 60 * 60 * 1000 });
+// A gateway may append generic retry advice even to a permanent rejection.
+const CODEX_TERMINAL_EVENT_CODES: Record<string, true> = {
+	content_filter: true,
+	cyber_policy: true,
+	authentication_error: true,
+	permission_error: true,
+	unauthorized: true,
+	forbidden: true,
+	invalid_api_key: true,
+	insufficient_quota: true,
+	usage_limit_reached: true,
+	context_length_exceeded: true,
+};
 const CODEX_RETRYABLE_EVENT_MESSAGE =
 	/processing your request|retry your request|temporar(?:y|ily)|overloaded|service.?unavailable|internal error|server error/i;
 
@@ -5009,15 +5022,14 @@ export function isRetryableCodexFailureEvent(rawEvent: Record<string, unknown>):
 		return false;
 	}
 	const error = event.error ?? event.response?.error;
-	const code = error?.code ?? error?.type ?? event.code;
-	if (code && CODEX_RETRYABLE_EVENT_CODES.has(code.toLowerCase())) {
-		return true;
-	}
+	const code = (error?.code ?? error?.type ?? event.code)?.toLowerCase();
+	if (code && Object.hasOwn(CODEX_TERMINAL_EVENT_CODES, code)) return false;
+	if (code && CODEX_RETRYABLE_EVENT_CODES.has(code)) return true;
 	const message = error?.message ?? event.message ?? event.response?.message;
 	return (
 		!!message &&
 		(CODEX_RETRYABLE_EVENT_MESSAGE.test(message) ||
-			((!code || code.toLowerCase() === "api_error") && AIError.CODEX_MID_REPLY_DROP_PATTERN.test(message)) ||
+			((!code || code === "api_error") && AIError.CODEX_MID_REPLY_DROP_PATTERN.test(message)) ||
 			AIError.PYTHON_HTTP2_STREAM_RESET_PATTERN.test(message) ||
 			AIError.PYTHON_HTTP_INCOMPLETE_CHUNK_PATTERN.test(message))
 	);
