@@ -2950,6 +2950,35 @@ describe("ModelRegistry runtime discovery", () => {
 		expect(answers.urgent).toEqual({ type: "noul", noul: 0.9 });
 	});
 
+	test("thin proxy rows recover a reviewed dated release without changing the wire id or transport", async () => {
+		const reference = localModel("source", "deepseek/deepseek-v4.1-flash-1017", {
+			reasoning: true,
+			input: ["text", "image"],
+			contextWindow: 256_000,
+			maxTokens: 16_384,
+		});
+		vi.spyOn(bundledReferences, "getBundledModelReferenceIndex").mockReturnValue(
+			buildModelReferenceIndex([reference]),
+		);
+		const id = "nku/DeepSeek-V4-1-Flash-261017";
+		const [model, reported] = await discoverRows(
+			[{ id }, { id: `other/${id}`, context_length: 8192, input_modalities: ["text"] }],
+			"proxy",
+		);
+		expect(model).toMatchObject({
+			id,
+			provider: "custom",
+			api: "openai-completions",
+			baseUrl: CUSTOM,
+			contextWindow: 256_000,
+			maxTokens: 16_384,
+			input: ["text", "image"],
+			reasoning: true,
+			compat: { stripImageInput: false },
+		});
+		expect(reported).toMatchObject({ contextWindow: 8192, maxTokens: 8192, input: ["text"] });
+	});
+
 	test("proxy discovery maps advertised context, endpoint routing, modalities, output caps and names", async () => {
 		const openai = { supported_endpoint_types: ["openai"] };
 		const cases: [Json, Json][] = [
