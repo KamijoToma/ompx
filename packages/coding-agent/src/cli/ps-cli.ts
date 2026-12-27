@@ -154,7 +154,7 @@ export async function runPsCommand(cmd: PsCommandArgs): Promise<void> {
 			const { flags } = cmd;
 			if (!flags.json && !flags.plain && process.stdout.isTTY === true && process.stdin.isTTY === true) {
 				const host = createPsTopHost();
-				await runStandalone({ title: "omp ps" }, screen => {
+				await runStandalone({ title: "OMPX ps" }, screen => {
 					const done = Promise.withResolvers<void>();
 					const model = new PsTopModel(host, {
 						all: flags.all,
