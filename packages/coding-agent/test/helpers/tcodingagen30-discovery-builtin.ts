@@ -13,7 +13,7 @@ import { __resetDirsFromEnvForTests, removeSyncWithRetries, setAgentDir } from "
 import { restoreEnvValue } from "./settings-test-state";
 
 // setAgentDir() rewrites the agent/profile keys; restore them all so later test files see the original resolver.
-const ENV_KEYS = ["HOME", "PI_CODING_AGENT_DIR", "OMP_PROFILE", "PI_PROFILE", "PI_CONFIG_DIR"] as const;
+const ENV_KEYS = ["HOME", "OMPX_CODING_AGENT_DIR", "OMP_PROFILE", "PI_PROFILE", "OMPX_CONFIG_DIR"] as const;
 
 export function writeFile(filePath: string, content: string): void {
 	fs.mkdirSync(path.dirname(filePath), { recursive: true });

@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- OMP-X runs as `ompx` alongside `omp`, uses separate updates and keeps automated issue reporting off by default.
+
+### Removed
+
+- Removed the `aside.holdLatest` setting: mid-turn asides and Tern `/btw` notes no longer stick to the bottom of the transcript.
+
 ### Changed
 
 - Aligned shell visualization rows flush left and moved timing, annotations, effect glyphs, and status markers to the right

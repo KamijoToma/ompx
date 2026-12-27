@@ -67,10 +67,10 @@ function getNativesDir() {
 		if (path.isAbsolute(dir)) return path.normalize(dir);
 	}
 	const xdgDataHome = process.env.XDG_DATA_HOME;
-	if (xdgDataHome && fs.existsSync(path.join(xdgDataHome, "omp"))) {
-		return path.join(xdgDataHome, "omp", "natives");
+	if (xdgDataHome && fs.existsSync(path.join(xdgDataHome, "ompx"))) {
+		return path.join(xdgDataHome, "ompx", "natives");
 	}
-	return path.join(os.homedir(), ".omp", "natives");
+	return path.join(os.homedir(), ".ompx", "natives");
 }
 
 /**
@@ -130,7 +130,7 @@ export function detectCompiledBinary({ embeddedAddon, env, importMetaUrl }) {
 }
 /**
  * Decide whether the loader should mirror the package's `native/<filename>.node`
- * into the per-version cache directory (`~/.omp/natives/<version>/`) before loading.
+ * into the per-version cache directory (`~/.ompx/natives/<version>/`) before loading.
  *
  * Windows-only safety net for `bun install -g` updates: when a previous `omp`
  * process is running, bun cannot overwrite the locked `.node` inside
@@ -803,11 +803,9 @@ function compiledAddonPath(ctx) {
 function buildHelpMessage(ctx) {
 	if (ctx.isCompiledBinary) {
 		const targetPath = compiledAddonPath(ctx);
-		const downloadUrl = `https://github.com/can1357/oh-my-pi/releases/latest/download/${ctx.addonFilename}`;
 		return (
-			`The compiled binary should extract:\n  ${targetPath}\n\n` +
-			`If missing, delete ${ctx.versionedDir} and re-run, or download manually:\n` +
-			`  curl -fsSL "${downloadUrl}" -o "${targetPath}"`
+			`OMP-X could not load the embedded addon at ${targetPath}.\n` +
+			"Reinstall the matching OMP-X release or report the failure at https://github.com/KamijoToma/ompx/issues."
 		);
 	}
 	return (
@@ -836,7 +834,7 @@ export function initLoaderContext(overrides = {}) {
 	const versionedDir = path.join(nativesDir, packageVersion);
 	const userDataDir =
 		platform === "win32"
-			? path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local"), "omp")
+			? path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local"), "ompx")
 			: path.join(os.homedir(), ".local", "bin");
 
 	const isCompiledBinary =

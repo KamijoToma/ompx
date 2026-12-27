@@ -27,9 +27,9 @@ let restoreEnv: () => void;
 /** Points the user config root, and so the ambient extensions and plugins, at an empty temp directory. */
 beforeEach(() => {
 	dir = TempDir.createSync("omp-auth-services-broken-");
-	restoreEnv = saveEnv(["PI_CONFIG_DIR", "PI_CODING_AGENT_DIR", "OMP_PROFILE", "PI_PROFILE", "XDG_DATA_HOME"]);
-	for (const key of ["PI_CODING_AGENT_DIR", "OMP_PROFILE", "PI_PROFILE", "XDG_DATA_HOME"]) delete process.env[key];
-	process.env.PI_CONFIG_DIR = path.relative(os.homedir(), dir.join("config"));
+	restoreEnv = saveEnv(["OMPX_CONFIG_DIR", "OMPX_CODING_AGENT_DIR", "OMP_PROFILE", "PI_PROFILE", "XDG_DATA_HOME"]);
+	for (const key of ["OMPX_CODING_AGENT_DIR", "OMP_PROFILE", "PI_PROFILE", "XDG_DATA_HOME"]) delete process.env[key];
+	process.env.OMPX_CONFIG_DIR = path.relative(os.homedir(), dir.join("config"));
 	__resetDirsFromEnvForTests();
 	resetSettingsForTest();
 });

@@ -279,7 +279,7 @@ export class TestDaemon {
 		delete env[DAEMON_RESUME_ENV];
 		env[DAEMON_DIR_ENV] = this.dir;
 		env.PI_TEST_RUNTIME = "1";
-		env.PI_CODING_AGENT_DIR = path.join(this.root, "agent");
+		env.OMPX_CODING_AGENT_DIR = path.join(this.root, "agent");
 		Object.assign(env, this.#env);
 		this.#spawns++;
 		const proc = Bun.spawn([process.execPath, CLI_ENTRY, DAEMON_WORKER_ARG], {

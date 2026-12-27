@@ -1710,8 +1710,8 @@ export class CommandController {
 			// Pin only non-secret scope variables.
 			const command = [
 				...forkScopeEnvCommand({
-					PI_CODING_AGENT_DIR: this.ctx.settings.getAgentDir(),
-					PI_CONFIG_DIR: getConfigDirName(),
+					OMPX_CODING_AGENT_DIR: this.ctx.settings.getAgentDir(),
+					OMPX_CONFIG_DIR: getConfigDirName(),
 					OMP_PROFILE: activeProfile,
 					PI_PROFILE: activeProfile,
 					PI_CONFIG_FILES: this.ctx.settings.getConfigFiles().join(path.delimiter),

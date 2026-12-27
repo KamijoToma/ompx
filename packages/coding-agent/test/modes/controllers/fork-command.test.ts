@@ -206,7 +206,7 @@ describe("/fork terminal placement", () => {
 		const { env, app } = launched();
 		expect(env[0]).toBe("env");
 		for (const assignment of [
-			"PI_CODING_AGENT_DIR=/user/agent",
+			"OMPX_CODING_AGENT_DIR=/user/agent",
 			"OMP_PROFILE=active-profile",
 			"PI_PROFILE=active-profile",
 		]) {
@@ -317,7 +317,7 @@ describe("/fork terminal placement", () => {
 					TMUX_PANE: "%1",
 					OMP_PROFILE: "stale-server-profile",
 					PI_PROFILE: "stale-server-profile",
-					PI_CODING_AGENT_DIR: "/stale/server/agent",
+					OMPX_CODING_AGENT_DIR: "/stale/server/agent",
 					PI_CONFIG_FILES: configFiles,
 					XDG_DATA_HOME: dirs["xdg data"],
 					XDG_STATE_HOME: dirs["xdg state"],
@@ -339,7 +339,7 @@ describe("/fork terminal placement", () => {
 
 		const { command, app } = launched();
 		for (const assignment of [
-			`PI_CODING_AGENT_DIR=${dirs["custom agent"]}`,
+			`OMPX_CODING_AGENT_DIR=${dirs["custom agent"]}`,
 			`PI_CONFIG_FILES=${configFiles}`,
 			`XDG_DATA_HOME=${dirs["xdg data"]}`,
 			`XDG_STATE_HOME=${dirs["xdg state"]}`,
