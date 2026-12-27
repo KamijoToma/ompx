@@ -15,6 +15,12 @@ OMP-X 是 [Oh My Pi](https://github.com/can1357/oh-my-pi) 的独立下游发行�
 
 ## 维护
 
+[补丁状态面板](https://github.com/KamijoToma/ompx/blob/status/PATCHES.md) · [评审与讨论](https://github.com/KamijoToma/ompx/actions/workflows/ompx-follow.yml) · [上游吸收检测](https://github.com/KamijoToma/ompx/actions/workflows/ompx-status.yml)
+
+新 Issue、PR 对话和人工评论会触发自动跟进。每 15 分钟补查近三天的评论、Review 和行内讨论。直接在托管的修复 PR 中提出具体修改即可，提问只会得到答复。只有拥有写权限的维护者能请求代码变更。Bot 在原修复分支追加提交前会检查提交版本、重建集成候选并运行测试。验证失败时保留原分支。Bot 不会批准、合并或关闭 PR。
+
+每日及集成结束后，系统核对上游合并记录和源码差异，并更新面板。有吸收证据时，系统在官方源码上运行补丁回归测试。通过后只提交移除登记项的 PR，保留原补丁分支。依赖关系、部分吸收和测试覆盖范围需要人工核对。
+
 `main` 镜像上游。基于 `main` 创建线性的 `patch/<id>` 功能分支。在 `maintenance` 的 `ops/patches.json` 中登记意图、依赖、允许自动修复的文件和行为测试。所有登记的补丁都是必选项，依赖决定集成顺序。每个分支只包含自己的改动。
 
 `dist` 只接收验证后的候选快照。每日北京时间 04:17 执行集成，失败时查看 Actions 日志，在对应补丁分支解决冲突，再手动运行 OMP-X daily integration。成功重写的旧补丁保留在 `snapshot/<dist SHA>/<id>`。不要直接修改 `dist` 中复制的维护文件。
