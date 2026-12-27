@@ -24,10 +24,12 @@ bun run ci:release:build-binaries --targets="$target"
 binary=$PWD/packages/coding-agent/binaries/ompx-$suffix
 mv "packages/coding-agent/binaries/omp-$suffix" "$binary"
 if [[ $target == darwin-* ]]; then codesign --verify --strict "$binary"; fi
-cd "$scratch"
-export HOME="$scratch/home" XDG_DATA_HOME="$scratch/xdg"
-mkdir -p "$HOME" "$XDG_DATA_HOME"
-if [[ $target == win32-* ]]; then export USERPROFILE="$(cygpath -w "$HOME")"; fi
-actual=$("$binary" --version)
-[[ ${actual%$'\r'} == "ompx/$version" ]] || { echo "Unexpected version: $actual"; exit 1; }
-"$binary" --smoke-test
+(
+    cd "$scratch"
+    export HOME="$scratch/home" XDG_DATA_HOME="$scratch/xdg"
+    mkdir -p "$HOME" "$XDG_DATA_HOME"
+    if [[ $target == win32-* ]]; then export USERPROFILE="$(cygpath -w "$HOME")"; fi
+    actual=$("$binary" --version)
+    [[ ${actual%$'\r'} == "ompx/$version" ]] || { echo "Unexpected version: $actual"; exit 1; }
+    "$binary" --smoke-test
+)
