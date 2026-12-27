@@ -123,6 +123,7 @@
 ### Added
 
 - OMP-X runs as `ompx` alongside `omp`, uses separate updates and keeps automated issue reporting off by default.
+- OMPX identifies itself in the welcome screen, setup, terminal titles and update notices. Run `ompx update` to update the distribution.
 
 ### Removed
 
