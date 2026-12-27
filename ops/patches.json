@@ -25,7 +25,7 @@
         ["{ normalizeProfileName }", "{ APP_NAME, normalizeProfileName }"],
         ["\"omp-profiles.fish\"", "`${APP_NAME}-profiles.fish`"],
         ["--wraps omp ", "--wraps ${APP_NAME} "],
-        ["OMP profile ", "OMP-X profile "]
+        ["OMP profile ", "OMPX profile "]
       ],
       "packages/coding-agent/src/cli/config-cli.ts": [["| \"init-xdg\"", "| \"init-xdg\" | \"import-omp\""]],
       "packages/coding-agent/src/cli/help-extra.ts": [["{ CONFIG_DIR_NAME }", "{ APP_NAME }"], ["omp --profile", "${APP_NAME} --profile"]],
@@ -34,6 +34,14 @@
     "tests": [
       "packages/coding-agent/test/tools/report-tool-issue.test.ts",
       "packages/coding-agent/test/tools/report-tool-issue-consent.test.ts",
+      "packages/coding-agent/test/title-generator.test.ts",
+      "packages/coding-agent/test/terminal-title-state.test.ts",
+      "packages/coding-agent/test/modes/stop-terminal-title-osc-teardown.test.ts",
+      "packages/coding-agent/test/setup-wizard-native.test.ts",
+      "packages/coding-agent/test/setup-wizard.test.ts",
+      "packages/coding-agent/test/startup-splash.test.ts",
+      "packages/coding-agent/test/ui/status/status-line.test.ts",
+      "packages/coding-agent/test/acp-initialize-conformance.test.ts",
       "packages/coding-agent/test/cli/update-cli.test.ts",
       "packages/coding-agent/test/update-cli.test.ts",
       "packages/coding-agent/test/config-cli.test.ts",
