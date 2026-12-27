@@ -98,23 +98,28 @@ describe("OMP-X standalone releases", () => {
 		}
 	});
 
-	it.skipIf(process.platform === "win32")("rejects corrupt downloads and restores the target on failed verification", async () => {
-		const dir = await fs.mkdtemp(path.join(os.tmpdir(), "ompx-install-"));
-		try {
-			const target = path.join(dir, "ompx");
-			const original = `#!/bin/sh\necho ompx/${VERSION}\n`;
-			await fs.writeFile(target, original, { mode: 0o755 });
-			stubFetch(() => new Response(next));
-			await expect(installOmpxBinary(target, { version, url, sha256: "0".repeat(64) })).rejects.toThrow("SHA-256");
-			await expect(installOmpxBinary(target, { version: "1.2.3", url, sha256 })).rejects.toThrow("restored");
-			expect(await Bun.file(target).text()).toBe(original);
-			await installOmpxBinary(target, { version, url, sha256 });
-			expect(await Bun.file(target).text()).toBe(next);
-			expect(await Bun.file(`${target}.previous`).text()).toBe(original);
-		} finally {
-			await removeWithRetries(dir);
-		}
-	});
+	it.skipIf(process.platform === "win32")(
+		"rejects corrupt downloads and restores the target on failed verification",
+		async () => {
+			const dir = await fs.mkdtemp(path.join(os.tmpdir(), "ompx-install-"));
+			try {
+				const target = path.join(dir, "ompx");
+				const original = `#!/bin/sh\necho ompx/${VERSION}\n`;
+				await fs.writeFile(target, original, { mode: 0o755 });
+				stubFetch(() => new Response(next));
+				await expect(installOmpxBinary(target, { version, url, sha256: "0".repeat(64) })).rejects.toThrow(
+					"SHA-256",
+				);
+				await expect(installOmpxBinary(target, { version: "1.2.3", url, sha256 })).rejects.toThrow("restored");
+				expect(await Bun.file(target).text()).toBe(original);
+				await installOmpxBinary(target, { version, url, sha256 });
+				expect(await Bun.file(target).text()).toBe(next);
+				expect(await Bun.file(`${target}.previous`).text()).toBe(original);
+			} finally {
+				await removeWithRetries(dir);
+			}
+		},
+	);
 
 	it.skipIf(process.platform === "win32")("rolls back offline without touching omp", async () => {
 		const dir = await fs.mkdtemp(path.join(os.tmpdir(), "ompx-rollback-"));
