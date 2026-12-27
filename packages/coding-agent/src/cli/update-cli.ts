@@ -2534,7 +2534,7 @@ export async function installOmpxBinary(
 	const tempPath = `${attempt}.new`;
 	const backupPath = `${attempt}.bak`;
 	const version = release?.version ?? (await reportedVersionAtPath(previous));
-	if (!version) throw new Error(`No usable previous OMP-X binary at ${previous}`);
+	if (!version) throw new Error(`No usable previous OMPX binary at ${previous}`);
 	try {
 		if (release) await downloadOmpxRelease(release, tempPath, onProgress);
 		else await fs.promises.copyFile(previous, tempPath, fs.constants.COPYFILE_EXCL);
@@ -2564,7 +2564,7 @@ export async function installOmpxBinary(
 
 async function runOmpxUpdate(opts: UpdateOptions): Promise<UpdateOutcome> {
 	if (!opts.check && !(await canSelfUpdate())) {
-		throw new Error("Only a standalone ompx executable can install or roll back OMP-X updates");
+		throw new Error("Only a standalone ompx executable can install or roll back OMPX updates");
 	}
 	const cwd = getProjectDir();
 	const config =

@@ -1513,7 +1513,7 @@ export const cfgDevAutoqa = register({
 		group: "Developer",
 		label: "Auto QA",
 		description:
-			"Opt in to tool issue reports. The first report asks for consent. OMP-X has no default upload endpoint.",
+			"Opt in to tool issue reports. The first report asks for consent. OMPX has no default upload endpoint.",
 	},
 });
 

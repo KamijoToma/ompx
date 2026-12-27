@@ -1032,7 +1032,7 @@ function isForeignSessionImport(parsed: Pick<Args, "fromClaude" | "fromCodex" | 
 }
 
 const SESSION_NOT_FOUND_HINT =
-	"Run `omp --resume` without an argument to pick from recent sessions, or `omp` to start a new one.";
+	"Run `ompx --resume` without an argument to pick from recent sessions, or `ompx` to start a new one.";
 
 function sessionNotFound(sessionArg: string): SessionResolutionError {
 	return new SessionResolutionError(`Session "${sessionArg}" not found.`, SESSION_NOT_FOUND_HINT);

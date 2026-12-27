@@ -103,7 +103,7 @@ export function ProtocolProbe(props: ProtocolProbeProps): JSXNode {
 					{ t: " — " },
 					support(caps.hyperlinks),
 					{ t: "\n  " },
-					{ t: "OMP-X repo", href: REPO_URL },
+					{ t: "OMPX repo", href: REPO_URL },
 				]}
 			/>
 			<spacer size="sm" />
