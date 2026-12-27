@@ -27,6 +27,16 @@ OMP-X 是 [Oh My Pi](https://github.com/can1357/oh-my-pi) 的独立下游发行�
 
 在 Actions 的 `source-repairs-*` 工件中下载 `review-*.diff` 审查候选。`verified-*.diff` 仍须通过构建与测试。差异保留 14 天，模型拒绝或没有有效候选时不会生成差异。构建或测试失败时，可从 `integration-*` 工件下载完整候选，保留 7 天。
 
+### 构建失败与修复 PR
+
+`patch/rex-fork`、`patch/stream-recovery`、`patch/proxy-models` 分别跟踪上游 [#21865](https://github.com/can1357/oh-my-pi/pull/21865)、[#22310](https://github.com/can1357/oh-my-pi/pull/22310)、[#17167](https://github.com/can1357/oh-my-pi/pull/17167) 中仍适用的改动。规则与测试清单见 `ops/patches.json`。
+
+候选构建或回归测试失败后，Bot 在独立任务中读取日志片段、相关源码和上一轮修改，最多修复两轮。每轮都在新运行器重建并复测。修复只能涉及同一补丁登记的源码，最多三个文件、累计差异 120 行。无法定位、模型拒绝、无法同时应用于补丁分支与候选、两轮仍失败时停止。`failure-*` 日志保留 7 天，`proposal-*` 诊断和差异保留 14 天。
+
+修复通过后，由 GitHub Actions 在本仓库从 `bot/repair/*` 向对应的 `patch/*` 创建 PR。维护者审查后建议使用 Squash and merge。下一次同步重新集成和测试。Bot 不批准、不合并 PR，也不会直接发布模型生成的修复。手动运行日常集成并勾选 `trial` 可用 Rex 源码演练两轮编译修复，演练禁用提单与发布。
+
+### 发布
+
 在 `dist` 上手动运行 OMP-X Linux release，选择 `nightly` 首发，`promote` 将已签名版本晋升为 Stable，`restore-nightly` 或 `restore-stable` 恢复渠道。后三项填写不含 `v` 的版本号。恢复渠道不会强制客户端降级。
 
 沿用 [MIT 许可](LICENSE)，保留上游作者的版权声明。

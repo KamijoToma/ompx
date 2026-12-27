@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: '17 20 * * *'
   workflow_dispatch:
+    inputs:
+      trial:
+        description: Exercise two build failures without publishing or opening a PR
+        type: boolean
+        default: false
 permissions: {}
 concurrency:
   group: ompx-integration
@@ -43,7 +48,7 @@ jobs:
           OMPX_MAGPIE_URL: ${{ vars.OMPX_MAGPIE_URL }}
           OMPX_MAGPIE_KEY: ${{ secrets.OMPX_MAGPIE_KEY }}
         run: |
-          python3 -I "$RUNNER_TEMP/policy/integrate.py" plan "$RUNNER_TEMP/candidate"
+          python3 -I "$RUNNER_TEMP/policy/integrate.py" plan "$RUNNER_TEMP/candidate" ${{ inputs.trial && '--trial' || '' }}
           if test -f "$RUNNER_TEMP/candidate/plan.json"; then echo changed=true >> "$GITHUB_OUTPUT"; fi
       - name: Retain source repair diffs for review
         if: always() && steps.plan.outcome != 'skipped'
@@ -72,37 +77,59 @@ jobs:
   verify:
     needs: plan
     if: needs.plan.outputs.changed == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    env:
-      CARGO_BUILD_JOBS: 2
     permissions:
       contents: read
+    uses: ./.github/workflows/ompx-check.yml
+    with:
+      round: 0
+      maintenance: ${{ needs.plan.outputs.maintenance }}
+      trial: ${{ inputs.trial || false }}
+  retry1:
+    needs: [plan, verify]
+    if: ${{ !cancelled() && needs.verify.outputs.failed == 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ompx-check.yml
+    with:
+      round: 1
+      maintenance: ${{ needs.plan.outputs.maintenance }}
+      trial: ${{ inputs.trial || false }}
+  retry2:
+    needs: [plan, retry1]
+    if: ${{ !cancelled() && needs.retry1.outputs.failed == 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ompx-check.yml
+    with:
+      round: 2
+      maintenance: ${{ needs.plan.outputs.maintenance }}
+      trial: ${{ inputs.trial || false }}
+  propose:
+    needs: [plan, retry1, retry2]
+    if: ${{ !cancelled() && !inputs.trial && ((needs.retry1.result == 'success' && needs.retry1.outputs.passed == 'true') || (needs.retry2.result == 'success' && needs.retry2.outputs.passed == 'true')) }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           ref: ${{ needs.plan.outputs.maintenance }}
           fetch-depth: 0
-          persist-credentials: false
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
           name: integration-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/candidate
-      - run: python3 -I ops/integrate.py checkout "$RUNNER_TEMP/candidate"
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
-          bun-version-file: .bun-version
-      - run: |
-          sudo apt-get update
-          sudo apt-get install -y clang libclang-dev libssl-dev cmake ninja-build pkg-config
-          bash ops/build-linux-x64.sh "$(date -u +%Y.%-m%d).$GITHUB_RUN_NUMBER"
-          jq -er '.[].tests[]' ops/patches.json > "$RUNNER_TEMP/tests"
-          mapfile -t tests < "$RUNNER_TEMP/tests"
-          test "${#tests[@]}" -gt 0
-          for file in "${tests[@]}"; do test -f "$file"; done
-          bun test "${tests[@]}"
+          name: proposal-${{ github.run_id }}-${{ github.run_attempt }}-${{ needs.retry2.outputs.passed == 'true' && '2' || '1' }}
+          path: ${{ runner.temp }}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I ops/fix.py submit "$RUNNER_TEMP"
   publish:
     needs: [plan, verify]
+    if: ${{ !inputs.trial && needs.verify.outputs.passed == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

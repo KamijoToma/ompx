@@ -2270,6 +2270,7 @@ export class TurnRecovery {
 		return (
 			AIError.isStreamEnvelopeTruncationText(errorMessage) ||
 			HTTP2_STREAM_RESET_ERROR_RE.test(errorMessage) ||
+			AIError.CODEX_MID_REPLY_DROP_PATTERN.test(message.errorClassificationMessage ?? errorMessage) ||
 			AIError.PYTHON_HTTP2_STREAM_RESET_PATTERN.test(errorMessage) ||
 			AIError.PYTHON_HTTP_INCOMPLETE_CHUNK_PATTERN.test(errorMessage) ||
 			PREMATURE_STREAM_CLOSE_ERROR_RE.test(errorMessage)

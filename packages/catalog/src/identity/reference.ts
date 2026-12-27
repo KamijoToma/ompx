@@ -8,7 +8,7 @@
  * may strip `search`-style markers and prefers cache-pricing-complete
  * references, both of which would be wrong for canonical coalescing.
  */
-import { collapseVocabulary, discoveryVocabulary, frontierMarkerPlain } from "../compat/taxonomy";
+import { classifyModel, collapseVocabulary, discoveryVocabulary, frontierMarkerPlain } from "../compat/taxonomy";
 import type { Api, InputModality, Model, ThinkingConfig } from "../types";
 import { getBracketStrippedModelIdCandidates, getModelLikeIdSegments, getScopedIdSuffixAlias } from "./id";
 export interface ModelReferenceIndex {
@@ -227,8 +227,12 @@ function resolveExpandedReference(modelId: string, index: ModelReferenceIndex): 
 export function resolveModelReference(modelId: string, index: ModelReferenceIndex): Model<Api> | undefined {
 	// Portkey/gateway wire ids (`@provider/model`) are opaque; fuzzy matching would
 	// map them to unrelated bundled entries (e.g. `@modal/GLM-5-2-FP8` → devin/glm-5-2).
-	if (modelId.startsWith("@")) return undefined;
 	const key = normalizeReferenceKey(modelId);
-	if (!key) return undefined;
-	return lookupReferenceKey(index, key) ?? resolveExpandedReference(modelId, index);
+	if (!key || key.startsWith("@")) return undefined;
+	const reference = lookupReferenceKey(index, key) ?? resolveExpandedReference(modelId, index);
+	if (reference) return reference;
+	// Only consult provider-independent identity on the original wire id. Stripping
+	// a route marker first could grant a reviewed alias to an unrelated deployment.
+	const logicalId = classifyModel("", key, { lenient: true }).logicalId;
+	return logicalId ? lookupReferenceKey(index, normalizeReferenceKey(logicalId)) : undefined;
 }
