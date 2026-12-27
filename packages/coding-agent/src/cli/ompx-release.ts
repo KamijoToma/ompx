@@ -25,12 +25,15 @@ async function fetchAsset(url: string, signal: AbortSignal): Promise<Response> {
 	const info = await fetch(`${api}/tags/${encodeURIComponent(tag)}`, { headers, signal, redirect: "error" });
 	if (!info.ok) throw new Error(`Cannot read OMP-X release ${tag}: HTTP ${info.status}`);
 	const release: unknown = await info.json();
-	const asset: unknown = isRecord(release) && Array.isArray(release.assets)
-		? release.assets.find((entry: unknown) => isRecord(entry) && entry.name === file)
-		: undefined;
+	const asset: unknown =
+		isRecord(release) && Array.isArray(release.assets)
+			? release.assets.find((entry: unknown) => isRecord(entry) && entry.name === file)
+			: undefined;
 	if (!isRecord(asset) || !Number.isSafeInteger(asset.id)) throw new Error(`Missing OMP-X asset ${file}`);
 	const response = await fetch(`${api}/assets/${asset.id}`, {
-		headers: { ...headers, Accept: "application/octet-stream" }, signal, redirect: "manual",
+		headers: { ...headers, Accept: "application/octet-stream" },
+		signal,
+		redirect: "manual",
 	});
 	if (response.status !== 302) return response;
 	const location = new URL(response.headers.get("location") ?? "");
