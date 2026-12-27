@@ -219,7 +219,7 @@ async function launchRelayFixture(
 			pipe: true,
 			userDataDir,
 			enableExtensions: true,
-			env: { ...process.env, PI_CODING_AGENT_DIR: path.join(root, "omp") },
+			env: { ...process.env, OMPX_CODING_AGENT_DIR: path.join(root, "omp") },
 			args: ["--no-first-run", "--no-default-browser-check", "--use-mock-keychain", ...RENDERER_PRIORITY_ARGS],
 		});
 		browsers.push(browser);

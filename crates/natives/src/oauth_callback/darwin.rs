@@ -419,10 +419,10 @@ fn remove_own_registration(
 fn legacy_recovery_path(context: &Context) -> PathBuf {
 	let config_directory = context
 		.env
-		.get("PI_CONFIG_DIR")
+		.get("OMPX_CONFIG_DIR")
 		.map(|value| value.trim())
 		.filter(|value| !value.is_empty())
-		.unwrap_or(".omp");
+		.unwrap_or(".ompx");
 	context
 		.home
 		.join(config_directory)

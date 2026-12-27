@@ -349,7 +349,7 @@ it.skipIf(process.platform !== "linux" && process.platform !== "darwin")(
 	async () => {
 		using temp = TempDir.createSync("omp-touch-hook-xdg-");
 		const xdg = temp.join("xdg-cache");
-		await fs.promises.mkdir(path.join(xdg, "omp"), { recursive: true });
+		await fs.promises.mkdir(path.join(xdg, "ompx"), { recursive: true });
 		const child = Bun.spawn(
 			[
 				process.execPath,
@@ -359,7 +359,7 @@ import * as path from "node:path";
 import { touchHookDir } from "@oh-my-pi/pi-coding-agent/eval/touch-hook/stage";
 import { setAgentDir } from "@oh-my-pi/pi-utils/dirs";
 const config = path.join(process.env.OMP_HOOK_TEST_ROOT, "config");
-process.env.PI_CONFIG_DIR = path.relative(os.homedir(), config);
+process.env.OMPX_CONFIG_DIR = path.relative(os.homedir(), config);
 setAgentDir(path.join(config, "agent"));
 console.log(await touchHookDir());`,
 			],
@@ -378,7 +378,7 @@ console.log(await touchHookDir());`,
 		// stderr rides along so a failed import or resolver throw shows its cause.
 		expect({ code, stderr }).toMatchObject({ code: 0 });
 		const dir = stdout.trim();
-		expect(path.dirname(dir)).toBe(path.join(xdg, "omp", "cache", "touch-hook"));
+		expect(path.dirname(dir)).toBe(path.join(xdg, "ompx", "cache", "touch-hook"));
 		expect(await Bun.file(path.join(dir, "_omp_preload.cjs")).exists()).toBe(true);
 	},
 );

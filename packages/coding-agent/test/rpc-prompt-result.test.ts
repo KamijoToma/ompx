@@ -116,7 +116,7 @@ async function withRawRpc(run: (rpc: RawRpc) => Promise<void>, { holdFirstSetup 
 		],
 		{
 			cwd: dir.path(),
-			env: { ...Bun.env, PI_CODING_AGENT_DIR: dir.path(), PI_NO_TITLE: "1" },
+			env: { ...Bun.env, OMPX_CODING_AGENT_DIR: dir.path(), PI_NO_TITLE: "1" },
 			stdin: "pipe",
 			stdout: "pipe",
 			stderr: "inherit",

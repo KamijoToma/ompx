@@ -5,10 +5,11 @@ import { orderedSettings } from "../config/all-settings";
 import { acknowledgeDefaultIfTracked } from "../modes/default-changes";
 import { type AnySetting, lookup } from "../config/registry";
 import { Settings, settings } from "../config/settings";
+import { importOmpConfig } from "./commands/import-omp";
 import { initXdg } from "./commands/init-xdg";
 import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
 
-export type ConfigAction = "list" | "get" | "set" | "reset" | "path" | "init-xdg";
+export type ConfigAction = "list" | "get" | "set" | "reset" | "path" | "init-xdg" | "import-omp";
 
 /** Layer `list --scope` reads as written: the agent dir's `config.yml`, or the project's settings files. */
 export type ConfigScope = "global" | "project";
@@ -102,6 +103,12 @@ async function printEntries(entries: [AnySetting, unknown][], json: boolean | un
 
 export async function runConfigCommand(cmd: ConfigCommandArgs): Promise<void> {
 	if (cmd.flags.scope !== undefined && cmd.action !== "list") fail("--scope applies to `config list` only");
+	if (cmd.action === "import-omp") {
+		if (cmd.key || cmd.value || cmd.flags.config?.length) fail("import-omp takes no arguments or overlays");
+		const result = await importOmpConfig();
+		console.log(cmd.flags.json ? JSON.stringify(result) : `Imported ${result.keys.join(", ")} into ${result.path}`);
+		return;
+	}
 	const readsEffective = cmd.action === "get" || cmd.action === "list";
 	await Settings.init(readsEffective ? { configFiles: cmd.flags.config } : undefined);
 

@@ -23,7 +23,7 @@ const NESTED_LISTING = `${NESTED_DIR}/AGENTS.md`;
 // Every AGENTS.md-derived marker; the CLAUDE.md under an additional root is the only one subagents rediscover.
 const AGENTS_MARKERS = [PRIMARY_MARKER, EXTRA_ROOT_MARKER, IMPORTED_MARKER, USER_AGENTS_MARKER];
 const MARKERS = [...AGENTS_MARKERS, EXTRA_CLAUDE_MARKER, NESTED_LISTING];
-const ENV_KEYS = ["PI_CODING_AGENT_DIR", "OMP_PROFILE", "PI_PROFILE"] as const;
+const ENV_KEYS = ["OMPX_CODING_AGENT_DIR", "OMP_PROFILE", "PI_PROFILE"] as const;
 
 describe("--no-context-files", () => {
 	let tempDir: TempDir;

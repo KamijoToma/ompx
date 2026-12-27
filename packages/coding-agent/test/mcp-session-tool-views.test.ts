@@ -408,7 +408,7 @@ describe("per-session MCP tool views", () => {
 	});
 });
 
-const ENV_KEYS = ["HOME", "PI_CODING_AGENT_DIR", "OMP_PROFILE", "PI_PROFILE"] as const;
+const ENV_KEYS = ["HOME", "OMPX_CODING_AGENT_DIR", "OMP_PROFILE", "PI_PROFILE"] as const;
 const MODEL = "fake/fake-model";
 const AGENT_ID = "Scoped";
 /** Sentinels no other prompt text contains: the run's own turns carry the marker, its first task the load. */
@@ -536,7 +536,7 @@ describe("a parked subagent's MCP tool view", () => {
 			__resetDirsFromEnvForTests();
 		});
 		setEnv("HOME", home);
-		setEnv("PI_CODING_AGENT_DIR", agentDir);
+		setEnv("OMPX_CODING_AGENT_DIR", agentDir);
 		setEnv("OMP_PROFILE", undefined);
 		setEnv("PI_PROFILE", undefined);
 		__resetDirsFromEnvForTests();
