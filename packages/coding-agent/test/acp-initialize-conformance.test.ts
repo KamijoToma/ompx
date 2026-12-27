@@ -30,7 +30,7 @@ describe("ACP initialize conformance", () => {
 		]);
 		// AuthMethodAgent omits the type discriminator on the wire.
 		expect(response.authMethods?.[0]).not.toHaveProperty("type");
-		expect(response.agentInfo).toEqual(expect.objectContaining({ title: "omp", version: pkg.version }));
+		expect(response.agentInfo).toEqual(expect.objectContaining({ name: "ompx", title: "OMPX", version: pkg.version }));
 		expect(response.agentCapabilities).toEqual(
 			expect.objectContaining({
 				loadSession: true,
