@@ -1,0 +1,17 @@
+[
+  {
+    "id": "distribution",
+    "depends_on": [],
+    "intent": "Keep ompx independent from omp. Preserve separate data, signed OMP-X updates and opt-in reporting.",
+    "auto_paths": ["packages/coding-agent/CHANGELOG.md", "packages/utils/CHANGELOG.md", "packages/natives/CHANGELOG.md"],
+    "tests": [
+      "packages/coding-agent/test/tools/report-tool-issue.test.ts",
+      "packages/coding-agent/test/tools/report-tool-issue-consent.test.ts",
+      "packages/coding-agent/test/cli/update-cli.test.ts",
+      "packages/coding-agent/test/update-cli.test.ts",
+      "packages/coding-agent/test/config-cli.test.ts",
+      "packages/utils/test/profiles.test.ts",
+      "packages/natives/test/natives-dir-override.test.ts"
+    ]
+  }
+]

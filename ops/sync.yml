@@ -1,0 +1,103 @@
+name: OMP-X daily integration
+on:
+  schedule:
+    - cron: '17 20 * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: ompx-integration
+  cancel-in-progress: false
+jobs:
+  plan:
+    if: github.repository == 'KamijoToma/ompx' && github.ref == 'refs/heads/dist'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.plan.outputs.changed }}
+      maintenance: ${{ steps.setup.outputs.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: maintenance
+          fetch-depth: 0
+          persist-credentials: false
+      - id: setup
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          git config user.name 'OMP-X Bot'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch --no-tags https://github.com/can1357/oh-my-pi.git refs/heads/main:refs/remotes/upstream/main
+          cp -R ops "$RUNNER_TEMP/policy"
+          cd "$RUNNER_TEMP"
+          npm install --prefix "$RUNNER_TEMP/runner" --ignore-scripts @oh-my-pi/pi-coding-agent@19.8.14
+          echo "$RUNNER_TEMP/runner/node_modules/.bin" >> "$GITHUB_PATH"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: .bun-version
+      - id: plan
+        env:
+          OMP_MODEL: ${{ vars.OMP_MODEL }}
+          OPENAI_API_KEY: ${{ secrets.OMPX_BOT_OPENAI_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.OMPX_BOT_ANTHROPIC_KEY }}
+        run: |
+          omp --version
+          python3 -I "$RUNNER_TEMP/policy/integrate.py" plan "$RUNNER_TEMP/candidate"
+          if test -f "$RUNNER_TEMP/candidate/plan.json"; then echo changed=true >> "$GITHUB_OUTPUT"; fi
+      - if: steps.plan.outputs.changed == 'true'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: integration-${{ github.run_id }}
+          path: ${{ runner.temp }}/candidate
+          retention-days: 7
+          if-no-files-found: error
+  verify:
+    needs: plan
+    if: needs.plan.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ needs.plan.outputs.maintenance }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: integration-${{ github.run_id }}
+          path: ${{ runner.temp }}/candidate
+      - run: python3 -I ops/integrate.py checkout "$RUNNER_TEMP/candidate"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: .bun-version
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y clang libclang-dev libssl-dev cmake ninja-build pkg-config
+          bash ops/build-linux-x64.sh "$(date -u +%Y.%-m%d).$GITHUB_RUN_NUMBER"
+          mapfile -t tests < <(jq -r '.[].tests[]' ops/patches.json)
+          test "${#tests[@]}" -gt 0
+          bun test "${tests[@]}"
+  publish:
+    needs: [plan, verify]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: maintenance
+          fetch-depth: 0
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: integration-${{ github.run_id }}
+          path: ${{ runner.temp }}/candidate
+      - run: python3 -I ops/integrate.py publish "$RUNNER_TEMP/candidate"
+      - if: vars.OMPX_NIGHTLY == 'enabled'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ompx-release.yml --ref dist -f operation=nightly
