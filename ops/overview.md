@@ -19,7 +19,7 @@ OMP-X 是 [Oh My Pi](https://github.com/can1357/oh-my-pi) 的独立下游发行�
 
 `dist` 只接收验证后的候选快照。每日北京时间 04:17 执行集成，失败时查看 Actions 日志，在对应补丁分支解决冲突，再手动运行 OMP-X daily integration。成功重写的旧补丁保留在 `snapshot/<dist SHA>/<id>`。不要直接修改 `dist` 中复制的维护文件。
 
-保护 `maintenance`、`dist` 和 `main`，限制 `ompx-release` 环境只允许 `dist` 部署。仅在该环境设置 `OMPX_RELEASE_PRIVATE_KEY`。配置 `OMP_MODEL` 和对应的 `OMPX_BOT_OPENAI_KEY` 或 `OMPX_BOT_ANTHROPIC_KEY` 后，OMP CLI 可处理白名单冲突。未配置时仍可无冲突同步。完成签名和权限验证后设置仓库变量 `OMPX_NIGHTLY=enabled`。
+保护 `maintenance`、`dist` 和 `main`，限制 `ompx-release` 和 `ompx-maintenance` 环境只允许 `dist` 部署。仅在发布环境设置 `OMPX_RELEASE_PRIVATE_KEY`。在维护环境配置 `OMP_MODEL` 和对应的 `OMPX_BOT_OPENAI_KEY` 或 `OMPX_BOT_ANTHROPIC_KEY` 后，OMP CLI 可处理白名单冲突。未配置时仍可无冲突同步。完成签名和权限验证后设置仓库变量 `OMPX_NIGHTLY=enabled`。
 
 在 `dist` 上手动运行 OMP-X Linux release，选择 `nightly` 首发，`promote` 将已签名版本晋升为 Stable，`restore-nightly` 或 `restore-stable` 恢复渠道。后三项填写不含 `v` 的版本号。恢复渠道不会强制客户端降级。
 
