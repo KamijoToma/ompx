@@ -1,6 +1,6 @@
 {
   "upstream": "a5437f9f4403f4ea4347352bea1a2b22e7a82cd5",
-  "maintenance": "d884ff3019ccf373b79a203c2d44b19007a8664d",
+  "maintenance": "a45bcafaa0ca12ca6e244d207db42d1f5dd0e528",
   "patches": {
     "patch/distribution": "9dc4899937469d7ce6eae96519923d2e86497771"
   }

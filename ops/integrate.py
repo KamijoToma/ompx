@@ -79,6 +79,8 @@ def repair(patch):
 
 
 def plan(prefix, upstream, out):
+    require(not git('status', '--porcelain', '--untracked-files=no'), 'Use a clean disposable checkout')
+    require(not (out / 'plan.json').exists(), 'Choose a fresh output directory')
     patches = registry()
     branches = ['main', 'dist', 'maintenance', *['patch/' + p['id'] for p in patches]]
     old = {b: rev(prefix + b) for b in branches}
@@ -116,7 +118,8 @@ def plan(prefix, upstream, out):
         shutil.copyfile(f'ops/{name}.yml', workflows / f'ompx-{name}.yml')
     lock = {'upstream': base, 'maintenance': old['maintenance'], 'patches': {b: new[b] for b in new if b != 'main'}}
     Path('ops/patches.lock.json').write_text(json.dumps(lock, indent=2) + '\n')
-    git('rm', '-q', '--', 'scripts/install.ps1', 'scripts/install.sh', 'README.md', 'README.zh-CN.md')
+    require(not Path('scripts').is_symlink(), 'Unsafe installer directory')
+    git('rm', '-q', '--ignore-unmatch', '--', 'scripts/install.ps1', 'scripts/install.sh', 'README.md', 'README.zh-CN.md')
     shutil.copyfile('ops/overview.md', 'README.md')
     shutil.copy2('ops/install.sh', 'scripts/install.sh')
     git('add', '-f', 'ops/patches.lock.json', '.github/workflows', 'scripts/install.sh', 'README.md')
@@ -155,6 +158,17 @@ def publish(out):
     old, new = load(out)
     require(rev('HEAD') == old['maintenance'], 'Maintenance changed')
     require(git('merge-base', '--is-ancestor', old['main'], new['main'], check=False) == 0, 'Not a fast-forward')
+    for branch, expected in old.items():
+        require(rev('refs/remotes/origin/' + branch) == expected, f'Branch changed during verification: {branch}')
+    lock = json.loads(git('show', new['dist'] + ':ops/patches.lock.json'))
+    require(lock == {'upstream': new['main'], 'maintenance': old['maintenance'],
+                     'patches': {b: s for b, s in new.items() if b.startswith('patch/')}}, 'Provenance mismatch')
+    workflows = {f'.github/workflows/ompx-{name}.yml': f'ops/{name}.yml' for name in ('sync', 'release')}
+    require(set(git('ls-tree', '-r', '--name-only', new['dist'], '.github/workflows').splitlines()) == set(workflows),
+            'Unexpected workflow set')
+    for path, source in workflows.items():
+        require(git('rev-parse', new['dist'] + ':' + path) == git('rev-parse', old['maintenance'] + ':' + source),
+                f'Workflow mismatch: {path}')
     args = ['push', '--atomic']
     refs = []
     for branch, sha in new.items():
