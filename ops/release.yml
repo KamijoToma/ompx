@@ -1,4 +1,4 @@
-name: OMP-X Linux release
+name: OMPX release
 
 # The maintenance scheduler dispatches nightly on dist. Promotion and rollback
 # select an existing signed release and never rebuild it.
@@ -21,55 +21,72 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  version:
     if: github.repository == 'KamijoToma/ompx' && github.ref == 'refs/heads/dist' && inputs.operation == 'nightly'
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    env:
-      CARGO_BUILD_JOBS: 2
-    permissions:
-      contents: read
     outputs:
       version: ${{ steps.version.outputs.version }}
-      attempt: ${{ steps.version.outputs.attempt }}
     steps:
       - id: version
         env:
           REQUESTED_VERSION: ${{ inputs.version }}
         run: |
           test -z "$REQUESTED_VERSION"
-          echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
           echo "version=$(date -u +%Y.%-m%d).$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, target: linux-x64 }
+          - { os: ubuntu-24.04-arm, target: linux-arm64 }
+          - { os: macos-15, target: darwin-arm64 }
+          - { os: macos-15-intel, target: darwin-x64 }
+          - { os: windows-2025, target: win32-x64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 110
+    permissions:
+      contents: read
+    env:
+      CARGO_BUILD_JOBS: 2
+      MACOSX_DEPLOYMENT_TARGET: '12.0'
+    steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .bun-version
-      - run: |
+      - if: runner.os == 'Linux'
+        run: |
           sudo apt-get update
           sudo apt-get install -y clang libclang-dev libssl-dev cmake ninja-build pkg-config
-      - name: Build and smoke-test Linux x64
+      - if: runner.os == 'macOS'
+        run: command -v ninja || brew install ninja
+      - name: Build and smoke-test ${{ matrix.target }}
+        shell: bash
         env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: bash ops/build-linux-x64.sh "$VERSION"
+          VERSION: ${{ needs.version.outputs.version }}
+        run: bash ops/build.sh "$VERSION" "${{ matrix.target }}"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: ompx-linux-x64-${{ github.run_attempt }}
-          path: packages/coding-agent/binaries/ompx-linux-x64
+          name: ompx-${{ matrix.target }}
+          path: packages/coding-agent/binaries/ompx-*
           if-no-files-found: error
-          compression-level: 0
-          retention-days: 7
+          overwrite: true
+          retention-days: 1
 
   publish:
-    needs: build
+    needs: [version, build]
     if: >-
       !cancelled() && github.repository == 'KamijoToma/ompx' && github.ref == 'refs/heads/dist' &&
       ((inputs.operation == 'nightly' && needs.build.result == 'success') ||
        (inputs.operation != 'nightly' && needs.build.result == 'skipped'))
     environment: ompx-release
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 40
     permissions:
       contents: write
     steps:
@@ -84,7 +101,8 @@ jobs:
       - if: inputs.operation == 'nightly'
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          name: ompx-linux-x64-${{ needs.build.outputs.attempt }}
+          pattern: ompx-*
+          merge-multiple: true
           path: ${{ runner.temp }}/candidate
       - name: Verify, sign and publish
         env:
@@ -92,5 +110,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           OMPX_RELEASE_PRIVATE_KEY: ${{ secrets.OMPX_RELEASE_PRIVATE_KEY }}
           OPERATION: ${{ inputs.operation }}
-          VERSION: ${{ needs.build.outputs.version || inputs.version }}
+          VERSION: ${{ needs.version.outputs.version || inputs.version }}
         run: python3 -I ops/publish.py

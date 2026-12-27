@@ -244,8 +244,9 @@ def plan(prefix, upstream, out, trial=False):
     require(not Path('scripts').is_symlink(), 'Unsafe installer directory')
     git('rm', '-q', '--ignore-unmatch', '--', 'scripts/install.ps1', 'scripts/install.sh', 'README.md', 'README.zh-CN.md')
     shutil.copyfile('ops/overview.md', 'README.md')
-    shutil.copy2('ops/install.sh', 'scripts/install.sh')
-    git('add', '-f', 'ops/patches.lock.json', '.github/workflows', 'scripts/install.sh', 'README.md')
+    for name in ('install.sh', 'install.ps1'):
+        shutil.copy2('ops/' + name, 'scripts/' + name)
+    git('add', '-f', 'ops/patches.lock.json', '.github/workflows', 'scripts/install.sh', 'scripts/install.ps1', 'README.md')
     if trial:
         # The deliberately broken build exists only in the disposable candidate bundle.
         for file in ('rex.ts', 'request.ts'):
