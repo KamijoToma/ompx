@@ -2567,9 +2567,10 @@ async function runOmpxUpdate(opts: UpdateOptions): Promise<UpdateOutcome> {
 		throw new Error("Only a standalone ompx executable can install or roll back OMP-X updates");
 	}
 	const cwd = getProjectDir();
-	const config = !opts.check && (opts.rollback || opts.channel)
-		? await Settings.init({ cwd })
-		: await Settings.loadReadOnly({ cwd });
+	const config =
+		!opts.check && (opts.rollback || opts.channel)
+			? await Settings.init({ cwd })
+			: await Settings.loadReadOnly({ cwd });
 	const lock = opts.check ? undefined : acquireInstallLock();
 	try {
 		const persisted = cfgUpdateChannel.get(config);
