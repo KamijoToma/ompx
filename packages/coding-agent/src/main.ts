@@ -18,7 +18,7 @@ import {
 	setProjectDir,
 	VERSION,
 } from "@oh-my-pi/pi-utils/dirs";
-import { $env, isBunTestRuntime, isCompiledBinary, setInteractiveHost } from "@oh-my-pi/pi-utils/env";
+import { $env, isBunTestRuntime, setInteractiveHost } from "@oh-my-pi/pi-utils/env";
 import * as logger from "@oh-my-pi/pi-utils/logger";
 import * as postmortem from "@oh-my-pi/pi-utils/postmortem";
 import { fuzzyFilter } from "./utils/fuzzy";
@@ -41,11 +41,10 @@ import { buildInitialMessage } from "./cli/initial-message";
 import { KeybindingsManager } from "./config/keybindings/keybindings";
 import { formatKeyHint } from "./ui/keys/hints";
 import type { SessionPickerOptions } from "./modes/view-model/apps/session-picker";
-import type * as BuildService from "./cli/build-service";
+import type * as OmpxRelease from "./cli/ompx-release";
 import type * as AutoUpdate from "./cli/auto-update";
 import type * as UpdateCli from "./cli/update-cli";
 import { applyStartupCwd } from "./cli/startup-cwd";
-import { isSourceCheckout, managedInstallName } from "./cli/managed-install";
 import { cfgNoJudge, cfgNoSpotlight, cfgOffline } from "./config/auxiliary-model-policy";
 import { type HydrateStartupModelCaches, ModelRegistry } from "./config/model-registry";
 import {
@@ -320,18 +319,10 @@ async function checkForNewVersion(currentVersion: string): Promise<string | unde
 		return;
 	}
 	try {
-		// Checkouts update through git and a manager (Tern) updates its own omp.
-		if (isSourceCheckout() || (await managedInstallName(process.execPath))) return;
-		const channel = cfgUpdateChannel.get(settings);
-		// Naming the running version lets the build service prepare the patch `omp update` will use.
-		let version: string;
-		if (isCompiledBinary()) {
-			const { fetchBuild } = require("./cli/build-service") as typeof BuildService;
-			({ version } = await fetchBuild({ channel }, { timeoutMs: 5_000, fromVersion: currentVersion }));
-		} else {
-			const { getLatestRelease } = require("./cli/update-cli") as typeof UpdateCli;
-			({ version } = await getLatestRelease({ timeoutMs: 5_000, channel }));
-		}
+		const { canSelfUpdate } = require("./cli/update-cli") as typeof UpdateCli;
+		if (!(await canSelfUpdate())) return;
+		const { fetchOmpxRelease } = require("./cli/ompx-release") as typeof OmpxRelease;
+		const { version } = await fetchOmpxRelease(cfgUpdateChannel.get(settings), 5_000);
 		return Bun.semver.order(version, currentVersion) > 0 ? version : undefined;
 	} catch (error) {
 		// Offline or a refused (unsigned, forged) build: no notice, but leave a trace.

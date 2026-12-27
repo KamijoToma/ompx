@@ -53,7 +53,8 @@ import {
 	npmRegistryPackageUrl,
 } from "./npm-registry";
 
-import { cfgUpdateChannel } from "../modes/settings";
+import { cfgUpdateAuto, cfgUpdateChannel } from "../modes/settings";
+import { downloadOmpxRelease, fetchOmpxRelease, type OmpxRelease } from "./ompx-release";
 import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
 
 export { isSourceCheckout };
@@ -356,6 +357,10 @@ function tryRealpath(p: string): string | undefined {
  * package-manager probes `omp update` runs.
  */
 export async function canSelfUpdate(): Promise<boolean> {
+	if (APP_NAME === "ompx") {
+		const name = process.platform === "win32" ? "ompx.exe" : "ompx";
+		if (!isCompiledBinary() || path.basename(process.execPath) !== name) return false;
+	}
 	if (isSourceCheckout()) return false;
 	if (isPathInDirectory(isCompiledBinary() ? process.execPath : import.meta.dir, NIX_STORE_DIR)) return false;
 	return (await managedInstallName(process.execPath)) === undefined;
@@ -1126,6 +1131,7 @@ async function validateExistingUpdateTarget(targetPath: string): Promise<void> {
  * Run the PATH-resolved omp binary and check if it reports the expected version.
  */
 export async function verifyInstalledVersion(expectedVersion: string): Promise<InstalledVersionVerification> {
+	if (APP_NAME === "ompx") return verifyBinaryAtPath(process.execPath, expectedVersion);
 	// A fresh lookup: the install may have moved what PATH resolves to (a Windows
 	// shim takeover retires `omp.cmd` for `omp.exe`) since the target was resolved.
 	const ompPath = $which(APP_NAME, { cache: WhichCachePolicy.Fresh }) ?? undefined;
@@ -2304,6 +2310,7 @@ interface UpdateRequest {
 
 /** Options for {@link runUpdateCommand}: the `omp update` flags, plus a progress listener for background runs. */
 export interface UpdateOptions {
+	rollback?: boolean;
 	force: boolean;
 	check: boolean;
 	/** Switch to and persist this channel; unset keeps `update.channel`. */
@@ -2516,6 +2523,83 @@ async function runManagedUpdate(
 	return { kind: "installed", version: installed };
 }
 
+/** Keep one previous executable. Publishing it is part of the verified swap so a failure restores the live binary. */
+export async function installOmpxBinary(
+	targetPath: string,
+	release: OmpxRelease | undefined,
+	onProgress?: UpdateProgressListener,
+): Promise<string> {
+	const previous = `${targetPath}.previous${process.platform === "win32" ? ".exe" : ""}`;
+	const attempt = `${targetPath}.${Date.now()}.${process.pid}.${updateAttemptSeq++}`;
+	const tempPath = `${attempt}.new`;
+	const backupPath = `${attempt}.bak`;
+	const version = release?.version ?? (await reportedVersionAtPath(previous));
+	if (!version) throw new Error(`No usable previous OMP-X binary at ${previous}`);
+	try {
+		if (release) await downloadOmpxRelease(release, tempPath, onProgress);
+		else await fs.promises.copyFile(previous, tempPath, fs.constants.COPYFILE_EXCL);
+		onProgress?.({ phase: "installing", version });
+		await withFileLock(targetPath, async () => {
+			if (!(await verifyBinaryAtPath(targetPath, VERSION)).ok) {
+				throw new Error(`Refusing to replace ${targetPath}: expected ompx/${VERSION}`);
+			}
+			await replaceBinaryForUpdate({
+				targetPath,
+				tempPath,
+				backupPath,
+				expectedVersion: version,
+				async verifyInstalledVersion(expected) {
+					const result = await verifyBinaryAtPath(targetPath, expected);
+					if (result.ok) await fs.promises.rename(backupPath, previous);
+					return result;
+				},
+			});
+			await sweepStaleUpdateArtifacts(targetPath);
+		});
+		return version;
+	} finally {
+		await unlinkIfExists(tempPath);
+	}
+}
+
+async function runOmpxUpdate(opts: UpdateOptions): Promise<UpdateOutcome> {
+	if (!opts.check && !(await canSelfUpdate())) {
+		throw new Error("Only a standalone ompx executable can install or roll back OMP-X updates");
+	}
+	const cwd = getProjectDir();
+	const config = !opts.check && (opts.rollback || opts.channel)
+		? await Settings.init({ cwd })
+		: await Settings.loadReadOnly({ cwd });
+	const lock = opts.check ? undefined : acquireInstallLock();
+	try {
+		const persisted = cfgUpdateChannel.get(config);
+		const channel = opts.channel ?? persisted;
+		console.log(`Current version: ${VERSION}`);
+		let release: OmpxRelease | undefined;
+		if (!opts.rollback) {
+			console.log(`Channel: ${channel === "canary" ? "nightly" : "stable"}`);
+			release = await fetchOmpxRelease(channel);
+			const comparison = compareVersions(release.version, VERSION);
+			if (channel === persisted && (comparison < 0 || (comparison === 0 && !opts.force))) {
+				console.log("Already up to date");
+				return { kind: "current" };
+			}
+			console.log(`Available version: ${release.version}`);
+			if (opts.check) return { kind: "available", version: release.version };
+		}
+		const version = await installOmpxBinary(process.execPath, release, opts.onProgress);
+		if (opts.rollback) {
+			cfgUpdateAuto.set(config, false);
+			console.log("Automatic updates disabled after rollback");
+		} else if (opts.channel) cfgUpdateChannel.set(config, channel);
+		await syncRelayAfterVerifiedUpdate(process.execPath);
+		console.log(`Installed ompx/${version}. Restart ompx to use it.`);
+		return { kind: "installed", version };
+	} finally {
+		lock?.release();
+	}
+}
+
 /**
  * Run the update command.
  *
@@ -2528,6 +2612,7 @@ async function runManagedUpdate(
  * fails, or when another update holds the install lock.
  */
 export async function runUpdateCommand(opts: UpdateOptions): Promise<UpdateOutcome> {
+	if (APP_NAME === "ompx") return runOmpxUpdate(opts);
 	const omp = await resolveEffectiveOmp();
 	const manager = omp ? await managedInstallName(omp.launcher) : undefined;
 	if (omp && manager) {

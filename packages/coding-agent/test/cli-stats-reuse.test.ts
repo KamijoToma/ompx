@@ -39,7 +39,7 @@ it.skipIf(process.platform === "win32")(
 				...env,
 				HOME: home,
 				USERPROFILE: home,
-				PI_CODING_AGENT_DIR: tempDir.join("agent"),
+				OMPX_CODING_AGENT_DIR: tempDir.join("agent"),
 				OMP_PROFILE: "",
 				PI_PROFILE: "",
 				XDG_CONFIG_HOME: tempDir.join("config"),

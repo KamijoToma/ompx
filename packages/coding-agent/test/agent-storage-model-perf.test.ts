@@ -40,8 +40,8 @@ function isolatedProfile() {
 			USERPROFILE: home,
 			OMP_PROFILE: "",
 			PI_PROFILE: "",
-			PI_CODING_AGENT_DIR: agentDir,
-			PI_CONFIG_DIR: ".omp",
+			OMPX_CODING_AGENT_DIR: agentDir,
+			OMPX_CONFIG_DIR: ".omp",
 		},
 	};
 }

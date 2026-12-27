@@ -24,7 +24,7 @@ import type { AuthStorage } from "../src/session/auth-storage";
 import { CostCapError, type CostGateApi } from "../src/session/cost-gate";
 import { createAssistantMessage, createInMemoryAuthStorage } from "./helpers/agent-session-setup";
 
-const ENV_KEYS = ["PI_CONFIG_DIR", "PI_CODING_AGENT_DIR", "XDG_DATA_HOME"] as const;
+const ENV_KEYS = ["OMPX_CONFIG_DIR", "OMPX_CODING_AGENT_DIR", "XDG_DATA_HOME"] as const;
 
 describe.skipIf(process.platform !== "linux" && process.platform !== "darwin")(
 	"skill description cache under XDG",
@@ -44,12 +44,12 @@ describe.skipIf(process.platform !== "linux" && process.platform !== "darwin")(
 			// `os.homedir()`; a temp home keeps the suite off the real (possibly read-only) HOME.
 			const home = path.join(tempRoot, "home");
 			spyOn(os, "homedir").mockReturnValue(home);
-			agentDir = path.join(home, ".omp", "agent");
+			agentDir = path.join(home, ".ompx", "agent");
 			xdgData = path.join(tempRoot, "data");
-			await fs.promises.mkdir(path.join(xdgData, "omp"), { recursive: true });
+			await fs.promises.mkdir(path.join(xdgData, "ompx"), { recursive: true });
 			await fs.promises.mkdir(agentDir, { recursive: true });
-			process.env.PI_CONFIG_DIR = ".omp";
-			delete process.env.PI_CODING_AGENT_DIR;
+			process.env.OMPX_CONFIG_DIR = ".ompx";
+			delete process.env.OMPX_CODING_AGENT_DIR;
 			__resetProfileSnapshotForTests();
 		});
 
@@ -67,7 +67,7 @@ describe.skipIf(process.platform !== "linux" && process.platform !== "darwin")(
 		it.each(["wal", "no hard links", "existing XDG cache"])("selects the XDG cache (%s)", mode => {
 			using legacy = SkillDescriptionStore.open(path.join(agentDir, "skill-descriptions.db"));
 			legacy.put("k", "legacy");
-			const dbPath = path.join(xdgData, "omp", "skill-descriptions.db");
+			const dbPath = path.join(xdgData, "ompx", "skill-descriptions.db");
 			if (mode === "no hard links") {
 				spyOn(fs, "linkSync").mockImplementation(() => {
 					throw Object.assign(new Error("operation not permitted"), { code: "EPERM" });
