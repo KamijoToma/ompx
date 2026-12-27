@@ -1,7 +1,7 @@
 /**
  * Each `useTempAgentDir` gives each test a fresh agent dir, then gives the tests after it the profile and dirs state it
  * found. `setAgentDir` drops the active profile and `OMP_PROFILE`/`PI_PROFILE` and replaces the pre-profile agent dir.
- * A teardown that put back only `PI_CODING_AGENT_DIR` left the later tests of a run under a named profile on the
+ * A teardown that put back only `OMPX_CODING_AGENT_DIR` left the later tests of a run under a named profile on the
  * default profile's dirs; one that rebuilt the state from the env activated an `OMP_PROFILE` that was only written to
  * the env, and lost the agent dir `setProfile(undefined)` returns to.
  */
@@ -43,7 +43,7 @@ const HELPERS: TempAgentDirHelper[] = [
 interface DirsState {
 	profile: string | undefined;
 	agentDir: string;
-	env: Record<"PI_CODING_AGENT_DIR" | "OMP_PROFILE" | "PI_PROFILE", string | undefined>;
+	env: Record<"OMPX_CODING_AGENT_DIR" | "OMP_PROFILE" | "PI_PROFILE", string | undefined>;
 }
 
 function dirsState(): DirsState {
@@ -51,7 +51,7 @@ function dirsState(): DirsState {
 		profile: getActiveProfile(),
 		agentDir: getAgentDir(),
 		env: {
-			PI_CODING_AGENT_DIR: process.env.PI_CODING_AGENT_DIR,
+			OMPX_CODING_AGENT_DIR: process.env.OMPX_CODING_AGENT_DIR,
 			OMP_PROFILE: process.env.OMP_PROFILE,
 			PI_PROFILE: process.env.PI_PROFILE,
 		},
@@ -77,7 +77,7 @@ function testInTempAgentDir(helper: TempAgentDirHelper): void {
 			expect(dirsState()).toEqual({
 				profile: undefined,
 				agentDir: agentDir(),
-				env: { PI_CODING_AGENT_DIR: agentDir(), OMP_PROFILE: undefined, PI_PROFILE: undefined },
+				env: { OMPX_CODING_AGENT_DIR: agentDir(), OMP_PROFILE: undefined, PI_PROFILE: undefined },
 			});
 		});
 	});
@@ -87,7 +87,7 @@ for (const helper of HELPERS) {
 	describe(`${helper.name}, under the named profile a run started with`, () => {
 		let found: DirsState | undefined;
 		arrangeDirs(() => {
-			restoreEnvValue("PI_CODING_AGENT_DIR", undefined);
+			restoreEnvValue("OMPX_CODING_AGENT_DIR", undefined);
 			restoreEnvValue("PI_PROFILE", undefined);
 			restoreEnvValue("OMP_PROFILE", PROFILE);
 			__resetDirsFromEnvForTests();
@@ -142,7 +142,7 @@ for (const helper of HELPERS) {
 			expect(dirsState()).toEqual({
 				profile: undefined,
 				agentDir: explicitDir.path(),
-				env: { PI_CODING_AGENT_DIR: explicitDir.path(), OMP_PROFILE: undefined, PI_PROFILE: undefined },
+				env: { OMPX_CODING_AGENT_DIR: explicitDir.path(), OMP_PROFILE: undefined, PI_PROFILE: undefined },
 			});
 		});
 	});

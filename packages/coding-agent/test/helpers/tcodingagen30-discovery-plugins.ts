@@ -11,7 +11,7 @@ import { writeFiles } from "./tcodingagen30-discovery-context";
 
 export { writeFiles };
 
-const ENV_KEYS = ["HOME", "USERPROFILE", "OMP_PROFILE", "PI_PROFILE", "PI_CODING_AGENT_DIR"] as const;
+const ENV_KEYS = ["HOME", "USERPROFILE", "OMP_PROFILE", "PI_PROFILE", "OMPX_CODING_AGENT_DIR"] as const;
 
 /** Clears every plugin-discovery cache (registry roots, agent-plugin roots, fs). */
 export function clearDiscoveryCaches(): void {

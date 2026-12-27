@@ -9,8 +9,8 @@ const ENV_KEYS = [
 	"USERPROFILE",
 	"OMP_PROFILE",
 	"PI_PROFILE",
-	"PI_CONFIG_DIR",
-	"PI_CODING_AGENT_DIR",
+	"OMPX_CONFIG_DIR",
+	"OMPX_CODING_AGENT_DIR",
 	"PI_NATIVES_DIR",
 	"XDG_DATA_HOME",
 	"XDG_STATE_HOME",
@@ -48,17 +48,17 @@ describe("native directory override", () => {
 		const cache = path.join(tempRoot, "cache");
 		const data = path.join(tempRoot, "data");
 		const shared = path.join(tempRoot, "shared");
-		await fs.mkdir(path.join(cache, "omp", "profiles", "isolated"), { recursive: true });
-		await fs.mkdir(path.join(data, "omp", "profiles", "isolated"), { recursive: true });
+		await fs.mkdir(path.join(cache, "ompx", "profiles", "isolated"), { recursive: true });
+		await fs.mkdir(path.join(data, "ompx", "profiles", "isolated"), { recursive: true });
 		Object.assign(process.env, {
 			XDG_CACHE_HOME: cache,
 			XDG_DATA_HOME: data,
-			PI_CONFIG_DIR: ".alternate",
+			OMPX_CONFIG_DIR: ".alternate",
 			OMP_PROFILE: "isolated",
 		});
 		__resetDirsFromEnvForTests();
 		const xdgPlatform = process.platform === "linux" || process.platform === "darwin";
-		const root = xdgPlatform ? path.join(cache, "omp") : path.join(home, ".alternate");
+		const root = xdgPlatform ? path.join(cache, "ompx") : path.join(home, ".alternate");
 		const defaultNatives = path.join(root, "profiles", "isolated", "natives");
 		const agent = getAgentDir();
 		expect(getNativesDir()).toBe(defaultNatives);
@@ -75,9 +75,9 @@ describe("native directory override", () => {
 	it.each([
 		["~", () => home],
 		[" ~/unused/../shared ", () => path.join(home, "shared")],
-		["", () => path.join(home, ".omp", "natives")],
-		[" \t ", () => path.join(home, ".omp", "natives")],
-		["relative/natives", () => path.join(home, ".omp", "natives")],
+		["", () => path.join(home, ".ompx", "natives")],
+		[" \t ", () => path.join(home, ".ompx", "natives")],
+		["relative/natives", () => path.join(home, ".ompx", "natives")],
 	])("resolves the override %j", (override, expected) => {
 		process.env.PI_NATIVES_DIR = override;
 		expect(getNativesDir()).toBe(expected());

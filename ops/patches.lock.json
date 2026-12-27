@@ -1,0 +1,7 @@
+{
+  "upstream": "a5437f9f4403f4ea4347352bea1a2b22e7a82cd5",
+  "maintenance": "d884ff3019ccf373b79a203c2d44b19007a8664d",
+  "patches": {
+    "patch/distribution": "16519099c5677f933483f65db10806c1bf5b3c60"
+  }
+}

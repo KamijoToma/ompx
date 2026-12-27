@@ -33,7 +33,7 @@ import { EventBus } from "../../src/utils/event-bus";
 import { createInMemoryAuthStorage } from "../helpers/agent-session-setup";
 import { mirrorOf, waitFor } from "../helpers/t-coding-agen-34";
 
-const ENV_KEYS = ["HOME", "PI_CODING_AGENT_DIR", "OMP_PROFILE", "PI_PROFILE"] as const;
+const ENV_KEYS = ["HOME", "OMPX_CODING_AGENT_DIR", "OMP_PROFILE", "PI_PROFILE"] as const;
 const MODEL = "fake/fake-model";
 setDefaultTimeout(120_000);
 /**
@@ -221,7 +221,7 @@ beforeEach(async () => {
 	await fs.mkdir(cwd, { recursive: true });
 	// Workers read these at start-up, so set them before the pool spawns any.
 	setEnv("HOME", home);
-	setEnv("PI_CODING_AGENT_DIR", agentDir);
+	setEnv("OMPX_CODING_AGENT_DIR", agentDir);
 	setEnv("OMP_PROFILE", undefined);
 	setEnv("PI_PROFILE", undefined);
 	__resetDirsFromEnvForTests();

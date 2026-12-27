@@ -1,17 +1,15 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import { $ } from "bun";
+import { afterEach, describe, expect, it, vi } from "bun:test";
+import { generateKeyPairSync, sign } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { removeWithRetries, setAgentDir, setProjectDir, VERSION } from "@oh-my-pi/pi-utils";
-import { currentBuildHost, OMP_BUILD } from "../../src/cli/build-service";
+import { downloadOmpxRelease, verifyOmpxRelease } from "../../src/cli/ompx-release";
 import { fixedNpmRegistry } from "../../src/cli/npm-registry";
-import { getLatestRelease, runUpdateCommand } from "../../src/cli/update-cli";
-import { cfgUpdateChannel } from "../../src/modes/settings";
+import { getLatestRelease, installOmpxBinary, runUpdateCommand } from "../../src/cli/update-cli";
 import { AgentStorage } from "../../src/session/agent-storage";
 import { asGlobalFetch } from "../helpers/fetch-mock";
-import { beginSettingsTest, restoreSettingsTestState, type SettingsTestState } from "../helpers/settings-test-state";
-import { signedManifestRoutes, TEST_RELEASE_KEY } from "./build-manifest-fixture";
+import { beginSettingsTest, restoreSettingsTestState } from "../helpers/settings-test-state";
 
 const npmjs = fixedNpmRegistry();
 const NOT_FOUND = () => new Response(null, { status: 404, statusText: "Not Found" });
@@ -41,230 +39,101 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-describe("runUpdateCommand version source", () => {
-	const dirs: string[] = [];
-	let settingsState: SettingsTestState | undefined;
+describe("OMP-X standalone releases", () => {
+	const base = "https://github.com/KamijoToma/ompx/releases/download";
+	const version = "2026.1227.1";
+	const host = `${process.platform}-${process.arch}`;
+	const file = `ompx-${host}`;
+	const url = `${base}/v${version}/${file}`;
+	const next = `#!/bin/sh\necho ompx/${version}\n`;
+	const sha256 = Bun.SHA256.hash(next, "hex");
 
-	// `runUpdateCommand` initializes the Settings singleton from project/agent dirs; keep the host config out.
-	beforeEach(async () => {
-		settingsState = beginSettingsTest();
-		const scratch = await makeDir("omp-update-settings-");
-		setProjectDir(scratch);
-		setAgentDir(path.join(scratch, "agent"));
-	});
-
-	afterEach(async () => {
-		AgentStorage.close();
-		restoreSettingsTestState(settingsState);
-		await Promise.all(dirs.splice(0).map(dir => removeWithRetries(dir)));
-	});
-
-	async function makeDir(prefix: string): Promise<string> {
-		const dir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), prefix)));
-		dirs.push(dir);
-		return dir;
-	}
-
-	/** PATH holds only what the test puts there, so no host brew/mise/bun/npm/omp joins target resolution. */
-	async function isolatePath(): Promise<string> {
-		const dir = await makeDir("omp-update-path-");
-		process.env.PATH = dir;
-		process.env.PI_BUILD_URL = "https://build.test";
-		return dir;
-	}
-
-	function quiet(): string[] {
-		const logs: string[] = [];
-		const record = (...args: unknown[]) => {
-			logs.push(args.join(" "));
-		};
-		vi.spyOn(console, "log").mockImplementation(record);
-		vi.spyOn(console, "error").mockImplementation(record);
-		vi.spyOn(process, "exit").mockImplementation(((code?: number) => {
-			throw new Error(`process.exit(${code}): ${logs.join("\n")}`);
-		}) as typeof process.exit);
-		vi.spyOn(cfgUpdateChannel, "get").mockReturnValue("stable");
-		return logs;
-	}
-
-	it("checks npm, with a timeout, when no standalone binary is on PATH", async () => {
-		await isolatePath();
-		quiet();
-		const requests = stubFetch(() => Response.json({ version: "999.0.0" }));
-
-		await runUpdateCommand({ force: false, check: true });
-
-		expect(requests.length).toBeGreaterThan(0);
-		expect(requests.some(request => request.url.startsWith("https://build.test/"))).toBe(false);
-		for (const request of requests) expect(request.signal).toBeInstanceOf(AbortSignal);
-	});
-
-	/**
-	 * Installs a standalone `omp` on PATH and a build service offering `version`
-	 * (signed with the test release key), then runs `omp update` with `force`.
-	 */
-	async function updateStandalone(version: string, force: boolean) {
-		const ompPath = path.join(await isolatePath(), "omp");
-		const installed = "#!/bin/sh\necho omp/1.0.0\n";
-		await Bun.write(ompPath, installed);
-		await fs.chmod(ompPath, 0o755);
-		const next = `#!/bin/sh\necho omp/${version}\n`;
-		const host = await currentBuildHost();
-		const check = `https://build.test/api/products/omp/latest/${host.target}?channel=stable&from_version=${VERSION}`;
-		const file = {
-			name: OMP_BUILD.fileName(host, version),
-			size: Buffer.byteLength(next),
-			sha256: Bun.SHA256.hash(next, "hex"),
-		};
-		const signed = signedManifestRoutes("https://build.test", {
-			product: "omp",
-			version,
-			channel: "stable",
-			source: `can1357/oh-my-pi@${"b".repeat(40)}`,
-			files: [{ ...file, target: host.target }],
-		});
-		const logs = quiet();
-		const requests = stubFetch(url => {
-			if (url === check) return Response.json({ build: { version }, file, download: "https://r2.test/omp" });
-			const manifestFile = signed.get(url);
-			if (manifestFile) return new Response(manifestFile);
-			return url === "https://r2.test/omp" ? new Response(next) : NOT_FOUND();
-		});
-		const trustedKeys = OMP_BUILD.trustedKeys;
-		OMP_BUILD.trustedKeys = [TEST_RELEASE_KEY];
+	it("keeps private release credentials on the API host when GitHub redirects the download", async () => {
+		const before = process.env.OMPX_RELEASE_TOKEN;
+		const dir = await fs.mkdtemp(path.join(os.tmpdir(), "ompx-private-"));
 		try {
-			await runUpdateCommand({ force, check: false });
+			process.env.OMPX_RELEASE_TOKEN = "test-readonly";
+			const storage = "https://release-assets.githubusercontent.com/binary";
+			const api = "https://api.github.com/repos/KamijoToma/ompx/releases";
+			const requests = stubFetch(location => {
+				if (location === `${api}/tags/v${version}`) return Response.json({ assets: [{ name: file, id: 42 }] });
+				if (location === `${api}/assets/42`) return Response.redirect(storage);
+				return location === storage ? new Response(next) : NOT_FOUND();
+			});
+			const target = path.join(dir, "ompx");
+			await downloadOmpxRelease({ url, version, sha256 }, target);
+			expect(await Bun.file(target).text()).toBe(next);
+			expect(requests.map(r => r.authorization)).toEqual(["Bearer test-readonly", "Bearer test-readonly", null]);
 		} finally {
-			OMP_BUILD.trustedKeys = trustedKeys;
+			if (before === undefined) delete process.env.OMPX_RELEASE_TOKEN;
+			else process.env.OMPX_RELEASE_TOKEN = before;
+			await fs.rm(dir, { recursive: true, force: true });
 		}
-		return { urls: urlsOf(requests), check, signed, installed, next, logs, binary: await Bun.file(ompPath).text() };
-	}
-
-	it.skipIf(process.platform === "win32")(
-		"updates a standalone binary from the build service without asking npm",
-		async () => {
-			const run = await updateStandalone("999.0.0", false);
-
-			expect(run.urls).toEqual([run.check, ...run.signed.keys(), "https://r2.test/omp"]);
-			expect(run.binary).toBe(run.next);
-			expect(run.logs.some(line => line.includes("Updated to 999.0.0"))).toBe(true);
-		},
-	);
-
-	it.skipIf(process.platform === "win32")(
-		"never downgrades on --force, even to a validly signed older build",
-		async () => {
-			const run = await updateStandalone("0.0.1", true);
-
-			expect(run.urls).not.toContain("https://r2.test/omp");
-			expect(run.binary).toBe(run.installed);
-			expect(run.logs.some(line => line.includes("Not downgrading to 0.0.1"))).toBe(true);
-		},
-	);
-
-	// `active` is the tool `mise which omp --plugin` reports. A direct install on PATH
-	// can belong to another tool than the active one; a shim always runs the active one.
-	it.skipIf(process.platform === "win32").each([
-		["installs/oh-my-pi/latest", "oh-my-pi", "github:can1357/oh-my-pi"],
-		["installs/github-can1357-oh-my-pi/latest", "github:can1357/oh-my-pi", "oh-my-pi"],
-		[
-			"installs/npm-oh-my-pi-pi-coding-agent/latest",
-			"npm:@oh-my-pi/pi-coding-agent",
-			"npm:@oh-my-pi/pi-coding-agent",
-		],
-		["shims", "oh-my-pi", "oh-my-pi"],
-		["shims", "github:can1357/oh-my-pi", "github:can1357/oh-my-pi"],
-		["shims", "npm:@oh-my-pi/pi-coding-agent", "npm:@oh-my-pi/pi-coding-agent"],
-	])("updates %s/omp through mise using %s (active: %s)", async (dir, tool, active) => {
-		const root = await isolatePath();
-		const bin = path.join(root, dir);
-		const omp = path.join(bin, "omp");
-		const mise = path.join(root, "mise");
-		await Bun.write(omp, "#!/bin/sh\necho omp/1.0.0\n");
-		await fs.chmod(omp, 0o755);
-		await Bun.write(
-			mise,
-			`#!/bin/sh
-case "$*" in
-	"bin-paths oh-my-pi") echo "${root}/installs/oh-my-pi/latest" ;;
-	"bin-paths github:can1357/oh-my-pi") echo "${root}/installs/github-can1357-oh-my-pi/latest" ;;
-	"bin-paths npm:@oh-my-pi/pi-coding-agent") echo "${root}/installs/npm-oh-my-pi-pi-coding-agent/latest" ;;
-	"which omp --plugin") echo "${active}" ;;
-	"upgrade --help") echo --before ;;
-	"upgrade ${tool} --bump --before 0s") ;;
-	"install --force ${tool}@999.0.0") printf '#!/bin/sh\\necho omp/999.0.0\\n' > "${omp}" ;;
-	*) exit 1 ;;
-esac
-`,
-		);
-		await fs.chmod(mise, 0o755);
-		process.env.MISE_DATA_DIR = root;
-		delete process.env.MISE_INSTALLS_DIR;
-		process.env.PATH = `${bin}${path.delimiter}${root}`;
-		quiet();
-		const requests = stubFetch(() => Response.json({ version: "999.0.0" }));
-
-		const outcome = await runUpdateCommand({ force: true, check: false });
-
-		expect(outcome).toEqual({ kind: "installed", version: "999.0.0" });
-		expect((await $`${omp} --version`.quiet()).text().trim()).toBe("omp/999.0.0");
-		expect(requests.some(request => request.url.startsWith("https://build.test/"))).toBe(false);
 	});
 
-	// mise reports its `node` tool as the provider of every global package npm puts in that Node.
-	it.skipIf(process.platform === "win32").each(["installs/node/lts/bin", "shims"])(
-		"updates a global npm install under mise's Node through npm with %s on PATH",
-		async dir => {
-			const root = await isolatePath();
-			const prefix = path.join(root, "installs/node/26.15.1");
-			const cli = path.join(prefix, "lib/node_modules/@oh-my-pi/pi-coding-agent/dist/cli.js");
-			const mise = path.join(root, "mise");
-			const npm = path.join(prefix, "bin/npm");
-			const calls = path.join(root, "calls");
-			await Bun.write(cli, "#!/bin/sh\necho omp/1.0.0\n");
-			await Bun.write(
-				npm,
-				`#!/bin/sh
-case "$1" in
-	prefix) echo "${prefix}" ;;
-	install) echo "npm $*" >> "${calls}"; printf '#!/bin/sh\\necho omp/999.0.0\\n' > "${cli}" ;;
-esac
-`,
-			);
-			await Bun.write(
-				mise,
-				`#!/bin/sh
-case "$*" in
-	"which omp") echo "${root}/installs/node/lts/bin/omp" ;;
-	"which omp --plugin") echo node ;;
-	"bin-paths node") echo "${root}/installs/node/lts/bin" ;;
-	upgrade*|install*) echo "mise $*" >> "${calls}" ;;
-	*) exit 1 ;;
-esac
-`,
-			);
-			await Promise.all([cli, npm, mise].map(file => fs.chmod(file, 0o755)));
-			await fs.symlink("26.15.1", path.join(root, "installs/node/lts"));
-			await fs.symlink("../lib/node_modules/@oh-my-pi/pi-coding-agent/dist/cli.js", path.join(prefix, "bin/omp"));
-			await fs.mkdir(path.join(root, "shims"));
-			await fs.symlink(mise, path.join(root, "shims/omp"));
-			await fs.symlink(npm, path.join(root, "shims/npm"));
-			process.env.MISE_DATA_DIR = root;
-			delete process.env.MISE_INSTALLS_DIR;
-			process.env.PATH = [path.join(root, dir), root].join(path.delimiter);
-			const logs = quiet();
-			stubFetch(() => Response.json({ version: "999.0.0", omp: { dist: "npm" } }));
+	it("binds the exact signed bytes to the requested channel and versioned GitHub asset", () => {
+		const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+		const key = publicKey.export({ type: "spki", format: "pem" }).toString();
+		const index = { product: "ompx", channel: "nightly", version, assets: { [host]: { file, sha256 } } };
+		const bytes = Buffer.from(`${JSON.stringify(index)}\n`);
+		const signature = sign("sha256", bytes, privateKey);
+		expect(verifyOmpxRelease(bytes, signature, "nightly", key)).toEqual({ version, url, sha256 });
+		expect(() => verifyOmpxRelease(bytes.subarray(0, -1), signature, "nightly", key)).toThrow("signature");
+		expect(() => verifyOmpxRelease(bytes, signature, "stable", key)).toThrow("index");
+	});
 
-			const outcome = await runUpdateCommand({ force: false, check: false });
+	it("rejects unsigned nightly metadata without falling back to upstream or npm", async () => {
+		const state = beginSettingsTest();
+		const dir = await fs.mkdtemp(path.join(os.tmpdir(), "ompx-settings-"));
+		try {
+			setProjectDir(dir);
+			setAgentDir(path.join(dir, "agent"));
+			const requests = stubFetch(() => Response.json({ version }));
+			await expect(runUpdateCommand({ force: false, check: true, channel: "canary" })).rejects.toThrow("signature");
+			expect(urlsOf(requests)).toEqual([`${base}/channel-nightly/index.json`, `${base}/channel-nightly/index.sig`]);
+		} finally {
+			AgentStorage.close();
+			restoreSettingsTestState(state);
+			await removeWithRetries(dir);
+		}
+	});
 
-			expect(outcome).toEqual({ kind: "installed", version: "999.0.0" });
-			const ran = (await Bun.file(calls).text()).trim().split("\n");
-			expect(ran).toHaveLength(1);
-			expect(ran[0]).toStartWith("npm install -g");
-			expect(ran[0]).toContain("@oh-my-pi/pi-coding-agent@999.0.0");
-			expect(logs.some(line => line.includes(`Updated to 999.0.0 at ${cli}`))).toBe(true);
-		},
-	);
+	it.skipIf(process.platform === "win32")("rejects corrupt downloads and restores the target on failed verification", async () => {
+		const dir = await fs.mkdtemp(path.join(os.tmpdir(), "ompx-install-"));
+		try {
+			const target = path.join(dir, "ompx");
+			const original = `#!/bin/sh\necho ompx/${VERSION}\n`;
+			await fs.writeFile(target, original, { mode: 0o755 });
+			stubFetch(() => new Response(next));
+			await expect(installOmpxBinary(target, { version, url, sha256: "0".repeat(64) })).rejects.toThrow("SHA-256");
+			await expect(installOmpxBinary(target, { version: "1.2.3", url, sha256 })).rejects.toThrow("restored");
+			expect(await Bun.file(target).text()).toBe(original);
+			await installOmpxBinary(target, { version, url, sha256 });
+			expect(await Bun.file(target).text()).toBe(next);
+			expect(await Bun.file(`${target}.previous`).text()).toBe(original);
+		} finally {
+			await removeWithRetries(dir);
+		}
+	});
+
+	it.skipIf(process.platform === "win32")("rolls back offline without touching omp", async () => {
+		const dir = await fs.mkdtemp(path.join(os.tmpdir(), "ompx-rollback-"));
+		try {
+			const target = path.join(dir, "ompx");
+			const original = `#!/bin/sh\necho ompx/${VERSION}\n`;
+			await fs.writeFile(target, original, { mode: 0o755 });
+			await fs.writeFile(`${target}.previous`, next, { mode: 0o755 });
+			await fs.writeFile(path.join(dir, "omp"), "untouched");
+			const requests = stubFetch(NOT_FOUND);
+			expect(await installOmpxBinary(target, undefined)).toBe(version);
+			expect(await Bun.file(target).text()).toBe(next);
+			expect(await Bun.file(`${target}.previous`).text()).toBe(original);
+			expect(await Bun.file(path.join(dir, "omp")).text()).toBe("untouched");
+			expect(requests).toEqual([]);
+		} finally {
+			await removeWithRetries(dir);
+		}
+	});
 });
 
 describe("getLatestRelease on the public registry", () => {
