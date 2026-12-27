@@ -5017,6 +5017,7 @@ export function isRetryableCodexFailureEvent(rawEvent: Record<string, unknown>):
 	return (
 		!!message &&
 		(CODEX_RETRYABLE_EVENT_MESSAGE.test(message) ||
+			((!code || code.toLowerCase() === "api_error") && AIError.CODEX_MID_REPLY_DROP_PATTERN.test(message)) ||
 			AIError.PYTHON_HTTP2_STREAM_RESET_PATTERN.test(message) ||
 			AIError.PYTHON_HTTP_INCOMPLETE_CHUNK_PATTERN.test(message))
 	);
