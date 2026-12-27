@@ -19,52 +19,7 @@ on:
 permissions:
   contents: read
 jobs:
-  diagnose:
-    if: inputs.round > 0 && github.repository == 'KamijoToma/ompx' && github.ref == 'refs/heads/dist'
-    environment: ompx-maintenance
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          ref: ${{ inputs.maintenance }}
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
-        with:
-          name: integration-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/repair/candidate
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
-        with:
-          name: failure-${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.round == 1 && '0' || '1' }}
-          path: ${{ runner.temp }}/repair
-      - if: inputs.round == 2
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
-        with:
-          name: proposal-${{ github.run_id }}-${{ github.run_attempt }}-1
-          path: ${{ runner.temp }}/repair
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
-        with:
-          bun-version-file: .bun-version
-      - run: |
-          cp -R ops "$RUNNER_TEMP/policy"
-          cd "$RUNNER_TEMP"
-          npm install --prefix "$RUNNER_TEMP/runner" --ignore-scripts @oh-my-pi/pi-coding-agent@19.8.14
-          echo "$RUNNER_TEMP/runner/node_modules/.bin" >> "$GITHUB_PATH"
-      - name: Diagnose without executing candidate code
-        env:
-          OMPX_MAGPIE_URL: ${{ vars.OMPX_MAGPIE_URL }}
-          OMPX_MAGPIE_KEY: ${{ secrets.OMPX_MAGPIE_KEY }}
-        run: python3 -I "$RUNNER_TEMP/policy/fix.py" diagnose "$RUNNER_TEMP/repair"
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: proposal-${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.round }}
-          path: ${{ runner.temp }}/repair/proposal
-          if-no-files-found: error
-          retention-days: 14
   build:
-    needs: diagnose
-    if: ${{ !cancelled() && (inputs.round == 0 || needs.diagnose.result == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     outputs:
