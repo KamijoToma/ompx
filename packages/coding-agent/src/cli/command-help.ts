@@ -61,7 +61,9 @@ export const compressHelp = {
 	description: "Rewrite a text file into the dense prompt register, reporting what it drops",
 } satisfies CommandMetadata;
 
-export const configHelp = { description: "Manage configuration settings" } satisfies CommandMetadata;
+export const configHelp = {
+	description: "Manage settings or run ompx config import-omp to copy preferences into a new config",
+} satisfies CommandMetadata;
 
 export const debugHelp = {
 	description:

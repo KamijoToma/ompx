@@ -32,14 +32,14 @@ const BLOCKS = [
 	{ block: 7, url: "https://docs.example/c", title: "Docs C", owner: null, shown: true, driven: false },
 ];
 
-// PI_CONFIG_DIR is cleared too, so a mocked home holds the relay's files.
+// OMPX_CONFIG_DIR is cleared too, so a mocked home holds the relay's files.
 const ENV_KEYS = [
 	"TERN_PANE_SOCKET",
 	"TERN_PANE",
 	"PI_BROWSER_TERN",
 	"PI_BROWSER_RELAY",
 	"PI_PANEL_RELAY_URL",
-	"PI_CONFIG_DIR",
+	"OMPX_CONFIG_DIR",
 ];
 let savedEnv: Map<string, string | undefined>;
 

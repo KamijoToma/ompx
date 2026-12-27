@@ -16,6 +16,7 @@ import { getSeenDefaultsPath, isEnoent, isRecord, logger } from "@oh-my-pi/pi-ut
 import type { AnySetting, Setting } from "../config/registry";
 import type { Settings } from "../config/settings";
 import { cfgCompactionMethodOrder } from "../session/context-settings";
+import { cfgDevAutoqa, cfgDevAutoqaPushEndpoint } from "../tools/settings";
 import { cfgSteeringTarget } from "./settings";
 
 /**
@@ -89,6 +90,10 @@ function changed<T>(
 
 /** Every change, oldest first for each setting. */
 export const DEFAULT_CHANGES: readonly DefaultChange[] = [
+	changed(cfgDevAutoqa, true, { unannounced: "OMP-X requires a separate opt-in for reports." }),
+	changed(cfgDevAutoqaPushEndpoint, "https://qa.omp.sh/v1/grievances", {
+		unannounced: "OMP-X has no default report collector.",
+	}),
 	changed(cfgSteeringTarget, "aside", {
 		about: "What happens to a message you send while omp is working.",
 		before: "omp answers on the side with an extra request and keeps working. Only instructions reach the task.",

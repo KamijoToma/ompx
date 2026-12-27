@@ -39,12 +39,12 @@ async function runProbe(args: string[], marker: string, env: Record<string, stri
 			...process.env,
 			HOME: home,
 			USERPROFILE: home,
-			PI_CONFIG_DIR: ".test-config",
+			OMPX_CONFIG_DIR: ".test-config",
 			PI_NO_TITLE: "1",
 			NO_COLOR: "1",
 			OMP_PROFILE: undefined,
 			PI_PROFILE: undefined,
-			PI_CODING_AGENT_DIR: undefined,
+			OMPX_CODING_AGENT_DIR: undefined,
 			OMP_PROFILE_BOOTSTRAP_SENTINEL: undefined,
 			...env,
 		},
@@ -52,7 +52,7 @@ async function runProbe(args: string[], marker: string, env: Record<string, stri
 	return Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
 }
 
-const ENV_KEYS = ["PI_CONFIG_DIR", "OMP_PROFILE", "PI_PROFILE", "PI_CODING_AGENT_DIR"] as const;
+const ENV_KEYS = ["OMPX_CONFIG_DIR", "OMP_PROFILE", "PI_PROFILE", "OMPX_CODING_AGENT_DIR"] as const;
 
 describe("global --profile flag", () => {
 	let configDir = "";
@@ -65,7 +65,7 @@ describe("global --profile flag", () => {
 		originalAgentDir = getAgentDir();
 		originalEnv = ENV_KEYS.map(key => process.env[key]);
 		configDir = `.omp-profile-cli-test-${Snowflake.next()}`;
-		process.env.PI_CONFIG_DIR = configDir;
+		process.env.OMPX_CONFIG_DIR = configDir;
 		process.exitCode = 0;
 	});
 
@@ -73,8 +73,8 @@ describe("global --profile flag", () => {
 		vi.restoreAllMocks();
 		setProfile(undefined);
 		const oldConfig = originalEnv[0];
-		if (oldConfig === undefined) delete process.env.PI_CONFIG_DIR;
-		else process.env.PI_CONFIG_DIR = oldConfig;
+		if (oldConfig === undefined) delete process.env.OMPX_CONFIG_DIR;
+		else process.env.OMPX_CONFIG_DIR = oldConfig;
 		if (originalProfile) setProfile(originalProfile);
 		else if (originalEnv[3] !== undefined) setAgentDir(originalAgentDir);
 		for (const [index, key] of ENV_KEYS.entries()) {

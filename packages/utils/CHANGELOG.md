@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- OMP-X keeps user state under its own `ompx` directories while reading project `.omp` configuration.
+
 
 ### Added
 

@@ -14,7 +14,7 @@ import { RequestMonitor } from "@oh-my-pi/pi-coding-agent/session/request-trace"
 import { getConfigRootDir, getLogsDir, localDay, logger, setAgentDir } from "@oh-my-pi/pi-utils";
 import { cleanupTempDirs, tempDir } from "../helpers/tcodingagen38";
 
-const ENV_NAMES = ["PI_CODING_AGENT_DIR", "XDG_STATE_HOME", "HOME", "USERPROFILE", "TMPDIR", "TMP", "TEMP"] as const;
+const ENV_NAMES = ["OMPX_CODING_AGENT_DIR", "XDG_STATE_HOME", "HOME", "USERPROFILE", "TMPDIR", "TMP", "TEMP"] as const;
 const originalEnv = ENV_NAMES.map(name => process.env[name]);
 const fallbackAgentDir = path.join(getConfigRootDir(), "agent");
 
@@ -26,7 +26,7 @@ afterEach(async () => {
 		else process.env[name] = value;
 	});
 	setAgentDir(originalEnv[0] ?? fallbackAgentDir);
-	if (!originalEnv[0]) delete process.env.PI_CODING_AGENT_DIR;
+	if (!originalEnv[0]) delete process.env.OMPX_CODING_AGENT_DIR;
 	await cleanupTempDirs();
 });
 

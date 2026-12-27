@@ -47,7 +47,7 @@ const QUIET_FLAGS = ["--no-extensions", "--no-skills", "--no-rules", "--no-tools
 
 /** Variables a test or `runRootCommand` sets; each is put back after every test. */
 const ENV_KEYS = [
-	"PI_CODING_AGENT_DIR",
+	"OMPX_CODING_AGENT_DIR",
 	"PI_PROFILE",
 	"OMP_PROFILE",
 	"PI_NO_PTY",

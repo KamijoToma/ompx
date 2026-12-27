@@ -1181,8 +1181,8 @@ async function projectConfigDir(root: string): Promise<string> {
 }
 
 /**
- * Builds that joined `PI_CONFIG_DIR` onto the project root wrote project plugin
- * registries and skill manifests to `<root>/<PI_CONFIG_DIR>` instead of
+ * Builds that joined `OMPX_CONFIG_DIR` onto the project root wrote project plugin
+ * registries and skill manifests to `<root>/<OMPX_CONFIG_DIR>` instead of
  * `<root>/.omp`. Keep reading that directory while it is the only one with
  * install state, so those installs do not vanish. Only a directory inside
  * `root` that is not the user config root qualifies.

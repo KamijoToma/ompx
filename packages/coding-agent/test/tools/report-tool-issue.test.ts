@@ -108,7 +108,7 @@ describe("flushGrievances", () => {
 	const enablement: [string | undefined, Record<string, unknown>, boolean][] = [
 		["0", { "dev.autoqa": true }, false],
 		["1", { "dev.autoqa": false }, true],
-		[undefined, {}, true],
+		[undefined, {}, false],
 		[undefined, { "dev.autoqaConsent": "denied" }, false],
 		[undefined, { "dev.autoqa": true, "dev.autoqaConsent": "denied" }, true],
 		[undefined, { "dev.autoqa": false }, false],

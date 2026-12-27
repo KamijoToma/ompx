@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- OMP-X extracts native add-ons in its own directory and directs recovery to the matching OMP-X release.
+
 ### Fixed
 
 - Fixed the `computer` tool's takeover clicks and mouse holds on macOS doing nothing in Blender and other apps that act where they last saw the pointer move ([#24509](https://github.com/can1357/oh-my-pi/pull/24509) by [@will-bogusz](https://github.com/will-bogusz))

@@ -44,7 +44,7 @@ describe("restricted sessions sharing extension providers", () => {
 	let providerRequests: number;
 	let settings: Settings;
 
-	const originalEnv = ["PI_CODING_AGENT_DIR", "PI_PROFILE", "OMP_PROFILE"].map(
+	const originalEnv = ["OMPX_CODING_AGENT_DIR", "PI_PROFILE", "OMP_PROFILE"].map(
 		key => [key, process.env[key]] as const,
 	);
 
