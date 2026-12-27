@@ -42,6 +42,54 @@ def registry():
     return ordered
 
 
+MODELS = ('kimi-code-cn/k3.2-flash', 'zcode/GLM-5.3-Flash')
+
+
+def resolve_hunk(name, intent, conflict, models=MODELS):
+    url = os.getenv('OMPX_MAGPIE_URL', '')
+    key = os.getenv('OMPX_MAGPIE_KEY')
+    require(url.startswith('https://') and key, 'Missing maintenance gateway URL or key')
+    data = json.dumps({'path': name, 'intent': intent, 'conflict': conflict[0]})
+    with tempfile.TemporaryDirectory() as tmp:
+        config = Path(tmp) / '.omp' / 'agent' / 'models.yml'
+        config.parent.mkdir(parents=True)
+        config.write_text(json.dumps({'providers': {'magpie': {
+            'api': 'openai-completions', 'baseUrl': url, 'authHeader': True,
+            'apiKey': 'MAGPIE_API_KEY', 'models': [{'id': model, 'name': model} for model in models],
+        }}}))
+        env = dict(PATH=os.environ['PATH'], HOME=tmp, MAGPIE_API_KEY=key, PI_AUTO_QA='0', NO_COLOR='1')
+        args = ['omp', '--no-tools', '--no-session', '--offline', '--print', '--system-prompt',
+                (OPS / 'repair.md').read_text()]
+        for model in models:
+            try:
+                result = subprocess.run([*args, '--model', 'magpie/' + model], input=data, cwd=tmp, env=env,
+                                        text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+            except subprocess.TimeoutExpired:
+                print(f'{model} timed out')
+                continue
+            answer = result.stdout.strip()
+            if result.returncode or not answer:
+                print(f'{model} unavailable (exit {result.returncode})')
+                continue
+            require(not answer.startswith(('REFUSE', '```')) and len(answer) < 2 * len(conflict[0]), 'OMP refused')
+            if name.endswith('CHANGELOG.md'):
+                expected = {line.strip() for side in conflict.groups() for line in side.splitlines() if line.strip()}
+                lines = [line.strip() for line in answer.splitlines() if line.strip()]
+                require(len(lines) == len(expected) and set(lines) == expected, 'Changelog entries changed')
+            print(f'Validated {name} via {model}')
+            return answer
+    raise SystemExit('No maintenance model available')
+
+
+CONFLICT = re.compile(r'^<<<<<<< [^\n]*\n(.*?)^=======\n(.*?)^>>>>>>> [^\n]*\n', re.M | re.S)
+
+
+def probe():
+    example = CONFLICT.fullmatch('<<<<<<< HEAD\n- Updated search\n=======\n- Added independent reports\n>>>>>>> patch\n')
+    for model in MODELS:
+        resolve_hunk('CHANGELOG.md', registry()[0]['intent'], example, (model,))
+
+
 def repair(patch):
     paths = git('diff', '--name-only', '--diff-filter=U', '-z').rstrip('\0').split('\0')
     require(all(p and p in patch['auto_paths'] for p in paths), f'Manual review required: {paths}')
@@ -53,25 +101,11 @@ def repair(patch):
             'Protected conflict')
         source = path.read_text()
         # Only send conflicting hunks. Large changelogs and unrelated source stay local.
-        pattern = re.compile(r'^<<<<<<< [^\n]*\n(.*?)^=======\n(.*?)^>>>>>>> [^\n]*\n', re.M | re.S)
-        matches = list(pattern.finditer(source))
+        matches = list(CONFLICT.finditer(source))
         require(0 < len(matches) <= 8 and all(len(m[0]) < 24000 for m in matches), 'Unsupported conflict size')
-        with tempfile.TemporaryDirectory() as tmp:
-            for m in reversed(matches):
-                data = json.dumps({'path': name, 'intent': patch['intent'], 'conflict': m[0]})
-                env = {key: os.environ[key] for key in ('PATH', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY') if key in os.environ}
-                env.update(HOME=tmp, PI_AUTO_QA='0', NO_COLOR='1')
-                args = ['omp', '--no-tools', '--no-session', '--offline', '--print', '--system-prompt',
-                        (OPS / 'repair.md').read_text()]
-                if os.getenv('OMP_MODEL'):
-                    args.extend(['--model', os.environ['OMP_MODEL']])
-                answer = subprocess.run(args, input=data, cwd=tmp, env=env, text=True,
-                                        stdout=subprocess.PIPE, timeout=180, check=True).stdout.strip()
-                require(answer and not answer.startswith(('REFUSE', '```')) and len(answer) < 2 * len(m[0]), 'OMP refused')
-                if name.endswith('CHANGELOG.md'):
-                    expected = {line.strip() for side in m.groups() for line in side.splitlines() if line.strip()}
-                    require(expected == {line.strip() for line in answer.splitlines() if line.strip()}, 'Changelog entries changed')
-                source = source[:m.start()] + answer + '\n' + source[m.end():]
+        for m in reversed(matches):
+            answer = resolve_hunk(name, patch['intent'], m)
+            source = source[:m.start()] + answer + '\n' + source[m.end():]
         require(not re.search(r'^(<<<<<<<|=======|>>>>>>>)', source, re.M), 'Unresolved markers')
         path.write_text(source)
         git('add', '--', name)
@@ -182,11 +216,15 @@ def publish(out):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('action', choices=['plan', 'checkout', 'publish'])
-    parser.add_argument('output', type=Path)
+    parser.add_argument('action', choices=['plan', 'checkout', 'publish', 'probe'])
+    parser.add_argument('output', type=Path, nargs='?')
     parser.add_argument('--prefix', default='refs/remotes/origin/')
     parser.add_argument('--upstream', default='refs/remotes/upstream/main')
     opts = parser.parse_args()
+    if opts.action == 'probe':
+        probe()
+        raise SystemExit(0)
+    require(opts.output, 'Specify the candidate directory')
     output = opts.output.resolve()
     if opts.action == 'plan':
         plan(opts.prefix, opts.upstream, output)
