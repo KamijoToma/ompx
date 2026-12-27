@@ -11,7 +11,7 @@ async function runCliProcess(args: string[], env: Record<string, string>) {
 		stdout: "pipe",
 		stderr: "pipe",
 		// A lone delimiter names no overlay yet stays set, so `.env` files cannot fill it at startup.
-		env: { ...process.env, NO_COLOR: "1", PI_CODING_AGENT_DIR: agentDir(), PI_CONFIG_FILES: path.delimiter, ...env },
+		env: { ...process.env, NO_COLOR: "1", OMPX_CODING_AGENT_DIR: agentDir(), PI_CONFIG_FILES: path.delimiter, ...env },
 	});
 	const [exitCode, output, error] = await Promise.all([
 		proc.exited,
@@ -22,6 +22,33 @@ async function runCliProcess(args: string[], env: Record<string, string>) {
 }
 
 describe("config CLI schema coverage", () => {
+	it("imports only supported upstream preferences and never replaces an existing config", async () => {
+		using home = TempDir.createSync("ompx-import-");
+		const source = home.join(".omp", "agent", "config.yaml");
+		const contents = [
+			"modelRoles: {default: openai/gpt-5, slow: 'https://example.invalid'}",
+			"theme: {dark: titanium, light: ../external}",
+			"defaultThinkingLevel: high",
+			"autoqa: {enabled: true}",
+			"update: {channel: stable}",
+			"apiKey: private",
+		].join("\n");
+		await Bun.write(source, contents);
+		const run = () => runCliProcess(["config", "import-omp", "--json"], { HOME: home.path(), USERPROFILE: home.path() });
+		const first = await run();
+		expect(first.exitCode, first.error).toBe(0);
+		const file = Bun.file(path.join(agentDir(), "config.yml"));
+		expect(Bun.YAML.parse(await file.text())).toEqual({
+			modelRoles: { default: "openai/gpt-5" },
+			theme: { dark: "titanium" },
+			defaultThinkingLevel: "high",
+		});
+		await Bun.write(file, "hideThinkingBlock: true\n");
+		expect((await run()).exitCode).not.toBe(0);
+		expect(await file.text()).toBe("hideThinkingBlock: true\n");
+		expect(await Bun.file(source).text()).toBe(contents);
+	});
+
 	it("renders record settings as JSON with their record type in text output", async () => {
 		const line = (await runConfig({ action: "list", flags: {} })).split("\n").find(l => l.includes("modelRoles ="));
 		expect(line).toMatch(/modelRoles = \{.*\}.*\(record\)/);

@@ -110,7 +110,7 @@ export function yieldEnd(data: unknown, id = "yield", type?: string[]): AgentSes
 	return toolEnd("yield", id, "Result submitted.", { status: "success", data, ...(type ? { type } : {}) });
 }
 
-const envKeys = ["HOME", "PI_CODING_AGENT_DIR", "OMP_PROFILE", "PI_PROFILE"] as const;
+const envKeys = ["HOME", "OMPX_CODING_AGENT_DIR", "OMP_PROFILE", "PI_PROFILE"] as const;
 
 function setEnv(key: string, value: string | undefined) {
 	if (value === undefined) {

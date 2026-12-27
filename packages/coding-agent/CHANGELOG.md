@@ -120,6 +120,13 @@
 - Eval cells support image, speech, audio, video, and 3D mesh workflows, with examples at `help://eval/media` and file outputs you can pass directly to another action. Image and speech calls use configured model roles unless you specify a `model`; `media.speech.transcribe` accepts recordings and speech files. Speech output uses the returned audio format’s file extension and goes to a temporary directory if no path is specified. Mention `@media` to direct the agent to these capabilities or enable them for the current session without changing your config.
 - Discover hosted media models and their options with `media.job.models` and `media.job.schema`. Use `media.job.run` to wait for results, or `media.job.submit` to start a job you can collect with `media.job.get` or stop with `media.job.cancel`. Hosted requests report any adjustments made to fit the model’s supported options. Tern previews audio, video, and 3D outputs inline, including results collected later.
 - Opt in to sending a summary of omp’s CPU hotspots and stalls to your own service every 12 hours. Reporting requires `dev.perfSampling`, `dev.perfPush.endpoint`, and `dev.perfPush.token`, and excludes extension, project, and eval code.
+### Added
+
+- OMP-X runs as `ompx` alongside `omp`, uses separate updates and keeps automated issue reporting off by default.
+
+### Removed
+
+- Removed the `aside.holdLatest` setting: mid-turn asides and Tern `/btw` notes no longer stick to the bottom of the transcript.
 
 ### Changed
 

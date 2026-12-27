@@ -44,7 +44,7 @@ describe("set_event_filter over RPC", () => {
 				PATH: process.env.PATH,
 				XDG_CONFIG_HOME: home,
 				XDG_DATA_HOME: home,
-				PI_CODING_AGENT_DIR: join(home, ".omp/agent"),
+				OMPX_CODING_AGENT_DIR: join(home, ".omp/agent"),
 				NO_COLOR: "1",
 				// Test runtime: keeps the child off the OS keychain.
 				PI_TEST_RUNTIME: "1",

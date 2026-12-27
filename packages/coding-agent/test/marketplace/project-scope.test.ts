@@ -44,14 +44,14 @@ describe("project registry resolution", () => {
 	const mockHome = (home = at("isolated-home")) => vi.spyOn(os, "homedir").mockReturnValue(home);
 
 	beforeEach(() => {
-		originalConfigDir = process.env.PI_CONFIG_DIR;
+		originalConfigDir = process.env.OMPX_CONFIG_DIR;
 		tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "omp-proj-scope-"));
 	});
 
 	afterEach(() => {
 		clearClaudePluginRootsCache();
 		vi.restoreAllMocks();
-		restoreEnvValue("PI_CONFIG_DIR", originalConfigDir);
+		restoreEnvValue("OMPX_CONFIG_DIR", originalConfigDir);
 		removeSyncWithRetries(tmpDir);
 	});
 
@@ -176,7 +176,7 @@ describe("project registry resolution", () => {
 
 	it("does not use an aliased relocated user config as a project registry even at a git root", async () => {
 		const userConfigDir = path.join(".config", "omp");
-		restoreEnvValue("PI_CONFIG_DIR", userConfigDir);
+		restoreEnvValue("OMPX_CONFIG_DIR", userConfigDir);
 		mkdirs(path.join("home", userConfigDir), "home/work/.git");
 		fs.symlinkSync(at("home", userConfigDir), at("home", "work", ".omp"), "dir");
 		mockHome(at("home"));
@@ -187,7 +187,7 @@ describe("project registry resolution", () => {
 
 	it("defaults a fresh directory's project registry to .omp with a relocated user root", async () => {
 		mkdirs("fresh");
-		restoreEnvValue("PI_CONFIG_DIR", path.join(".config", "omp"));
+		restoreEnvValue("OMPX_CONFIG_DIR", path.join(".config", "omp"));
 		vi.spyOn(os, "tmpdir").mockReturnValue(tmpDir);
 		mockHome();
 
@@ -199,7 +199,7 @@ describe("project registry resolution", () => {
 		const project = at("legacy-project");
 		const userConfigDir = path.join(".config", "omp");
 		mkdirs("legacy-project/.git");
-		restoreEnvValue("PI_CONFIG_DIR", userConfigDir);
+		restoreEnvValue("OMPX_CONFIG_DIR", userConfigDir);
 		mockHome();
 		const legacy = path.join(project, userConfigDir, "plugins", "installed_plugins.json");
 		await writeInstalledPluginsRegistry(legacy, { version: 2, plugins: {} });
@@ -214,7 +214,7 @@ describe("project registry resolution", () => {
 	it("keeps a custom-home plugin in user scope during discovery", async () => {
 		const home = at("sdk-home");
 		const userConfigDir = path.join(".config", "omp");
-		restoreEnvValue("PI_CONFIG_DIR", userConfigDir);
+		restoreEnvValue("OMPX_CONFIG_DIR", userConfigDir);
 		mkdirs("sdk-home/work");
 		await writeUserRegistry(path.join(home, userConfigDir, "plugins", "installed_plugins.json"), at("sample"));
 

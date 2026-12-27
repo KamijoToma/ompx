@@ -16,16 +16,20 @@ export default class Update extends Command {
 		force: Flags.boolean({ char: "f", description: "Force update", default: false }),
 		check: Flags.boolean({ char: "c", description: "Check for updates without installing", default: false }),
 		plugins: Flags.boolean({ char: "l", description: "Update installed plugins", default: false }),
-		canary: Flags.boolean({ description: "Switch to the canary channel and update", default: false }),
+		nightly: Flags.boolean({ description: "Switch to the nightly channel and update", default: false }),
+		rollback: Flags.boolean({ description: "Restore the previous OMP-X binary and disable auto-update", default: false }),
 		stable: Flags.boolean({ description: "Switch back to the stable channel", default: false }),
 	};
 
-	static examples = ["omp update", "omp update --check", "omp update --canary"];
+	static examples = ["ompx update", "ompx update --check", "ompx update --nightly", "ompx update --rollback"];
 
 	async run(): Promise<void> {
 		const { flags } = await this.parse(Update);
 		initTheme();
-		if (flags.canary && flags.stable) throw new CliUsageError("--canary and --stable are mutually exclusive");
+		if (flags.nightly && flags.stable) throw new CliUsageError("--nightly and --stable are mutually exclusive");
+		if (flags.rollback && (flags.nightly || flags.stable || flags.plugins || flags.check || flags.force)) {
+			throw new CliUsageError("Use --rollback on its own");
+		}
 		if (flags.plugins) {
 			await pluginCli.runPluginCommand({ action: "upgrade", args: [], flags: flags.check ? { dryRun: true } : {} });
 		} else {
@@ -33,7 +37,8 @@ export default class Update extends Command {
 				await updateCli.runUpdateCommand({
 					force: flags.force,
 					check: flags.check,
-					channel: flags.canary ? "canary" : flags.stable ? "stable" : undefined,
+					channel: flags.nightly ? "canary" : flags.stable ? "stable" : undefined,
+					rollback: flags.rollback,
 				});
 			} catch (err) {
 				console.error(chalk.red(err instanceof Error ? err.message : String(err)));

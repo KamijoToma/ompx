@@ -30,12 +30,12 @@ async function runProbe(
 	extraEnv: Record<string, string> = {},
 ) {
 	const env: Record<string, string | undefined> = { ...process.env, XDG_CACHE_HOME: cacheRoot, ...extraEnv };
-	for (const key of ["PI_CODING_AGENT_DIR", "OMP_PROFILE", "PI_PROFILE", "PI_CONFIG_DIR"]) delete env[key];
+	for (const key of ["OMPX_CODING_AGENT_DIR", "OMP_PROFILE", "PI_PROFILE", "OMPX_CONFIG_DIR"]) delete env[key];
 	// XDG is honored only on Linux/macOS; elsewhere point the config root at the same `<cacheRoot>/omp` layout.
 	if (process.platform === "win32") {
 		env.HOME = cacheRoot;
 		env.USERPROFILE = cacheRoot;
-		env.PI_CONFIG_DIR = "omp";
+		env.OMPX_CONFIG_DIR = "omp";
 	}
 	const proc = Bun.spawn([process.execPath, script, ...args], {
 		cwd: path.resolve(import.meta.dir, "../.."),

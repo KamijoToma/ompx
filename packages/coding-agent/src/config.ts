@@ -69,7 +69,7 @@ export function getChangelogPath(): string | undefined {
 
 /**
  * omp's config directories: user-level is the agent dir (`getAgentDir()`: profile,
- * `PI_CONFIG_DIR`, and `PI_CODING_AGENT_DIR` aware); project-level is `<cwd>/.omp`.
+ * `OMPX_CONFIG_DIR`, and `OMPX_CODING_AGENT_DIR` aware); project-level is `<cwd>/.omp`.
  */
 export interface ConfigDirEntry {
 	path: string;

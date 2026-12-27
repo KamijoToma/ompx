@@ -95,9 +95,9 @@ test("a repo-local session agent directory does not hide native project config o
 });
 
 test.each([undefined, ".pi"])(
-	"native project discovery skips a foreign user config root without hiding a workspace above it (PI_CONFIG_DIR=%s)",
+	"native project discovery skips a foreign user config root without hiding a workspace above it (OMPX_CONFIG_DIR=%s)",
 	async configDirName => {
-		if (configDirName) process.env.PI_CONFIG_DIR = configDirName;
+		if (configDirName) process.env.OMPX_CONFIG_DIR = configDirName;
 		const foreignHome = path.join(tempDir, "alice");
 		const cwd = path.join(foreignHome, "scratch", "work");
 		fs.mkdirSync(cwd, { recursive: true });

@@ -36,6 +36,9 @@
 
 - SVG and PDF previews now render text even when no fonts are installed. PDF extraction also recognizes headings, lists, and tables from the page layout.
 - Linux accessibility queries with `ax()` and `find()` now read Chrome windows about 15% faster and gedit windows about 8% faster ([#24458](https://github.com/can1357/oh-my-pi/pull/24458) by [@will-bogusz](https://github.com/will-bogusz)).
+### Changed
+
+- OMP-X extracts native add-ons in its own directory and directs recovery to the matching OMP-X release.
 
 ### Fixed
 
