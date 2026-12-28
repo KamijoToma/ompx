@@ -2,13 +2,14 @@
 set -euo pipefail
 repo=KamijoToma/ompx
 bin=${OMPX_INSTALL_DIR:-$HOME/.local/bin}
-channel=stable
+channel=nightly
 case ${1:-} in
   --nightly) channel=nightly ;;
-  --stable|--binary|'') ;;
+  --stable) channel=stable ;;
+  --binary|'') ;;
   --uninstall)
     [[ ! -L $bin/ompx ]] || exit 1
-    rm -f -- "$bin/ompx"
+    rm -f -- "$bin/ompx" "$bin/ompx.channel"
     exit 0 ;;
   *) echo 'Usage: bash scripts/install.sh [--stable|--nightly|--uninstall]' >&2; exit 2 ;;
 esac
@@ -46,7 +47,14 @@ download() {
     curl --proto '=https' --proto-redir '=https' -fsSL "https://github.com/$repo/releases/download/$1/$2" -o "$work/$2"
   fi
 }
-download "channel-$channel" index.json
+if ! download "channel-$channel" index.json 2>"$work/error"; then
+  if [[ $channel == stable ]] && grep -q '404' "$work/error"; then
+    echo 'OMPX Stable is unavailable. Try --nightly.' >&2
+  else
+    cat "$work/error" >&2
+  fi
+  exit 1
+fi
 download "channel-$channel" index.sig
 openssl dgst -sha256 -verify "$key" -signature "$work/index.sig" "$work/index.json"
 version=$(jq -er --arg channel "$channel" --arg host "$host" --arg file "$file" 'select(.product == "ompx" and .channel == $channel and .assets[$host].file == $file) | .version' "$work/index.json")
@@ -58,6 +66,8 @@ actual=$(openssl dgst -sha256 "$work/$file")
 [[ ${actual##* } == "$sha" ]] || { echo 'SHA-256 mismatch' >&2; exit 1; }
 chmod 755 "$work/$file"
 [[ $("$work/$file" --version) == "ompx/$version" ]] || exit 1
-[[ ! -d $bin/ompx ]] || exit 1
+[[ ! -d $bin/ompx && ! -d $bin/ompx.channel && ! -L $bin/ompx.channel ]] || exit 1
+printf '%s\n' "$channel" > "$work/ompx.channel"
 mv -f "$work/$file" "$bin/ompx"
+mv -f "$work/ompx.channel" "$bin/ompx.channel"
 printf 'Installed OMPX %s at %s/ompx\n' "$version" "$bin"

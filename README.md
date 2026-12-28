@@ -36,7 +36,7 @@ The installers verify the signed index and SHA-256 before installing to `~/.loca
 OMPX 默认将用户数据保存在 `~/.ompx` 或对应的 XDG 目录，兼容项目中的 `.omp`。只在可信项目中启用扩展。卸载时删除安装目录内的 `ompx` 或 `ompx.exe` 即可保留用户数据。
 
 - `ompx config import-omp` 在首次配置前导入官方默认配置中的模型角色、主题名和思考偏好。不会复制凭据、会话或上报授权。
-- `ompx update --check` 检查当前渠道。`ompx update --nightly` 和 `ompx update --stable` 切换渠道。私有仓库更新需要仅可读取本仓库内容的 `OMPX_RELEASE_TOKEN`，只在更新命令的环境中提供。
+- `ompx update` 默认跟踪 Nightly。安装器把渠道保存在可执行文件旁的 `ompx.channel`（Windows 为 `ompx.exe.channel`），与 OMP 的 `config.yml` 独立。`ompx update --nightly` 和 `ompx update --stable` 在成功后切换渠道，`--check` 只检查。Stable 尚未发布时请使用 Nightly。私有仓库更新需要仅可读取本仓库内容的 `OMPX_RELEASE_TOKEN`，只在更新命令的环境中提供。
 - `ompx update --rollback` 恢复上一个已备份的二进制并关闭自动更新。
 - 自动问题报告默认关闭。请勿将密钥和未脱敏的会话内容贴到 Issues。
 

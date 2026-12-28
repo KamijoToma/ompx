@@ -1834,16 +1834,16 @@ export const cfgStartupCheckUpdate = register({
 export const cfgUpdateChannel = register({
 	id: "update.channel",
 	type: "enum",
-	values: ["stable", "canary"] as const,
-	default: "stable",
+	values: ["stable", "nightly"] as const,
+	default: "nightly",
 	ui: {
 		tab: "interaction",
 		group: "Startup & Updates",
 		label: "Update Channel",
-		description: "Update channel used by ompx update and the startup update check",
+		description: "OMPX installation channel for startup checks and updates, independent of config.yml",
 		options: [
 			{ value: "stable", label: "Stable" },
-			{ value: "canary", label: "Nightly" },
+			{ value: "nightly", label: "Nightly" },
 		],
 	},
 });

@@ -26,7 +26,12 @@ try {
     $rsa.ImportFromPem($key)
     $index = Join-Path $tmp.FullName 'index.json'
     $sig = Join-Path $tmp.FullName 'index.sig'
-    Invoke-WebRequest "$base/channel-$Channel/index.json" -OutFile $index
+    $Channel = $Channel.ToLowerInvariant()
+    try { Invoke-WebRequest "$base/channel-$Channel/index.json" -OutFile $index }
+    catch {
+        if ($Channel -eq 'stable' -and $_.Exception.Response.StatusCode -eq 404) { throw 'OMPX Stable is unavailable. Try -Channel nightly.' }
+        throw
+    }
     Invoke-WebRequest "$base/channel-$Channel/index.sig" -OutFile $sig
     $bytes = [IO.File]::ReadAllBytes($index)
     if (!$rsa.VerifyData($bytes, [IO.File]::ReadAllBytes($sig), [Security.Cryptography.HashAlgorithmName]::SHA256, [Security.Cryptography.RSASignaturePadding]::Pkcs1)) { throw 'Signature mismatch' }
@@ -38,7 +43,10 @@ try {
     Invoke-WebRequest "$base/v$version/ompx-windows-x64.exe" -OutFile $exe
     if ((Get-FileHash -Algorithm SHA256 $exe).Hash -ne $asset.sha256) { throw 'SHA-256 mismatch' }
     if ((& $exe --version) -ne "ompx/$version" -or $LASTEXITCODE -ne 0) { throw 'Unexpected executable version' }
+    $marker = Join-Path $tmp.FullName 'ompx.exe.channel'
+    [IO.File]::WriteAllText($marker, $Channel)
     [IO.File]::Move($exe, $dest, $true)
+    [IO.File]::Move($marker, "$dest.channel", $true)
     Write-Output "Installed OMPX $version at $dest"
 } finally {
     $rsa.Dispose()
