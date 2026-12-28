@@ -3,7 +3,8 @@ import * as fs from "node:fs";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { isRecord } from "@oh-my-pi/pi-utils";
-import { BUILD_DOWNLOAD_TIMEOUT_MS, type UpdateChannel } from "./build-service";
+import { BUILD_DOWNLOAD_TIMEOUT_MS } from "./build-service";
+import { type OmpxChannel, readOmpxChannel } from "./ompx-channel";
 import publicKey from "./ompx-release.pem" with { type: "text" };
 import type { UpdateProgressListener } from "./update-cli";
 
@@ -23,6 +24,7 @@ async function fetchAsset(url: string, signal: AbortSignal): Promise<Response> {
 	const api = "https://api.github.com/repos/KamijoToma/ompx/releases";
 	const headers = { Authorization: `Bearer ${token}` };
 	const info = await fetch(`${api}/tags/${encodeURIComponent(tag)}`, { headers, signal, redirect: "error" });
+	if (info.status === 404 && tag === "channel-stable") return info;
 	if (!info.ok) throw new Error(`Cannot read OMPX release ${tag}: HTTP ${info.status}`);
 	const release: unknown = await info.json();
 	const asset: unknown =
@@ -45,12 +47,17 @@ async function fetchAsset(url: string, signal: AbortSignal): Promise<Response> {
 
 async function metadata(url: string, signal: AbortSignal): Promise<Uint8Array> {
 	const response = await fetchAsset(url, signal);
+	if (response.status === 404 && url.startsWith(`${releases}/channel-stable/`)) {
+		throw new Error("OMPX Stable is not available yet. Use 'ompx update --nightly' or try Stable again later.");
+	}
 	if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
 	return new Uint8Array(await response.arrayBuffer());
 }
 
-export async function fetchOmpxRelease(setting: UpdateChannel, timeoutMs = 15_000): Promise<OmpxRelease> {
-	const channel = setting === "stable" ? "stable" : "nightly";
+export async function fetchOmpxRelease(
+	channel: OmpxChannel = readOmpxChannel() ?? "nightly",
+	timeoutMs = 15_000,
+): Promise<OmpxRelease> {
 	const base = `${releases}/channel-${channel}/index`;
 	const signal = AbortSignal.timeout(timeoutMs);
 	const [bytes, signature] = await Promise.all([metadata(`${base}.json`, signal), metadata(`${base}.sig`, signal)]);

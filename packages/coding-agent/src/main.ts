@@ -197,7 +197,7 @@ import {
 	cfgTuiMaxFps,
 	cfgTuiMotion,
 	cfgUpdateAuto,
-	cfgUpdateChannel,
+
 } from "./modes/settings";
 import {
 	cfgDefaultThinkingLevel,
@@ -322,7 +322,7 @@ async function checkForNewVersion(currentVersion: string): Promise<string | unde
 		const { canSelfUpdate } = require("./cli/update-cli") as typeof UpdateCli;
 		if (!(await canSelfUpdate())) return;
 		const { fetchOmpxRelease } = require("./cli/ompx-release") as typeof OmpxRelease;
-		const { version } = await fetchOmpxRelease(cfgUpdateChannel.get(settings), 5_000);
+		const { version } = await fetchOmpxRelease(undefined, 5_000);
 		return Bun.semver.order(version, currentVersion) > 0 ? version : undefined;
 	} catch (error) {
 		// Offline or a refused (unsigned, forged) build: no notice, but leave a trace.
