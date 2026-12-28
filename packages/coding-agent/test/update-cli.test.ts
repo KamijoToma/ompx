@@ -136,6 +136,9 @@ describe("update command plugin dispatch", () => {
 		expect(updateSpy).toHaveBeenCalledWith({ force: true, check: true, channel: undefined, rollback: false });
 		await new Update(["--nightly"], config).run();
 		expect(updateSpy).toHaveBeenLastCalledWith({ force: false, check: false, channel: "canary", rollback: false });
+		await new Update(["--stable"], config).run();
+		expect(updateSpy).toHaveBeenLastCalledWith({ force: false, check: false, channel: "stable", rollback: false });
+		await expect(new Update(["--nightly", "--stable"], config).run()).rejects.toThrow("mutually exclusive");
 		await new Update(["--rollback"], config).run();
 		expect(updateSpy).toHaveBeenLastCalledWith({ force: false, check: false, channel: undefined, rollback: true });
 		await expect(new Update(["--rollback", "--check"], config).run()).rejects.toThrow("on its own");
