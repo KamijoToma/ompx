@@ -4,7 +4,9 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { removeWithRetries, setAgentDir, setProjectDir, VERSION } from "@oh-my-pi/pi-utils";
-import { downloadOmpxRelease, verifyOmpxRelease } from "../../src/cli/ompx-release";
+import { downloadOmpxRelease, fetchOmpxRelease, verifyOmpxRelease } from "../../src/cli/ompx-release";
+import { Settings } from "../../src/config/settings";
+import { cfgUpdateChannel } from "../../src/modes/settings";
 import { fixedNpmRegistry } from "../../src/cli/npm-registry";
 import { getLatestRelease, installOmpxBinary, runUpdateCommand } from "../../src/cli/update-cli";
 import { AgentStorage } from "../../src/session/agent-storage";
@@ -80,6 +82,45 @@ describe("OMP-X standalone releases", () => {
 		expect(verifyOmpxRelease(bytes, signature, "nightly", key)).toEqual({ version, url, sha256 });
 		expect(() => verifyOmpxRelease(bytes.subarray(0, -1), signature, "nightly", key)).toThrow("signature");
 		expect(() => verifyOmpxRelease(bytes, signature, "stable", key)).toThrow("index");
+	});
+
+	it("shares one channel across startup and CLI without changing a linked OMP config", async () => {
+		const state = beginSettingsTest();
+		const dir = await fs.mkdtemp(path.join(os.tmpdir(), "ompx-channel-"));
+		try {
+			setAgentDir(dir);
+			setProjectDir(dir);
+			const original = path.join(dir, "original.yml");
+			const shared = "update:\n  channel: canary\n";
+			await Bun.write(original, shared);
+			await fs.symlink(original, path.join(dir, "config.yml"));
+			const config = await Settings.init({ cwd: dir });
+			expect(cfgUpdateChannel.get(config)).toBe("nightly");
+			const requests = stubFetch(NOT_FOUND);
+			const check = { force: false, check: true };
+			await expect(runUpdateCommand(check)).rejects.toThrow("channel-nightly");
+			await expect(runUpdateCommand({ ...check, channel: "stable" })).rejects.toThrow("ompx update --nightly");
+			await expect(fetchOmpxRelease()).rejects.toThrow("channel-nightly");
+			cfgUpdateChannel.set(config, "stable");
+			await config.flush();
+			await expect(fetchOmpxRelease()).rejects.toThrow("Stable is not available");
+			await expect(runUpdateCommand(check)).rejects.toThrow("Stable is not available");
+			await expect(runUpdateCommand({ ...check, channel: "canary" })).rejects.toThrow("channel-nightly");
+			expect(cfgUpdateChannel.get(await Settings.loadReadOnly({ cwd: dir }))).toBe("stable");
+			cfgUpdateChannel.set(config, "nightly");
+			await config.flush();
+			await expect(fetchOmpxRelease()).rejects.toThrow("channel-nightly");
+			cfgUpdateChannel.unset(config);
+			await config.flush();
+			expect(await Bun.file(path.join(dir, "ompx.channel")).exists()).toBe(false);
+			expect(urlsOf(requests).every(url => url.startsWith(base))).toBe(true);
+			expect(await Bun.file(original).text()).toBe(shared);
+			expect(await fs.readlink(path.join(dir, "config.yml"))).toBe(original);
+		} finally {
+			AgentStorage.close();
+			restoreSettingsTestState(state);
+			await removeWithRetries(dir);
+		}
 	});
 
 	it("rejects unsigned nightly metadata without falling back to upstream or npm", async () => {
