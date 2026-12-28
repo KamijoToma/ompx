@@ -54,6 +54,7 @@ import {
 } from "./npm-registry";
 
 import { cfgUpdateAuto, cfgUpdateChannel } from "../modes/settings";
+import { readOmpxChannel, saveOmpxChannel } from "./ompx-channel";
 import { downloadOmpxRelease, fetchOmpxRelease, type OmpxRelease } from "./ompx-release";
 import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
 
@@ -2278,7 +2279,7 @@ function installerHint(): string {
 /** Persisted channel, or undefined when settings are unavailable (SDK/test embedding without `Settings.init()`). */
 function readPersistedChannel(): UpdateChannel | undefined {
 	try {
-		return cfgUpdateChannel.get(settings);
+		return cfgUpdateChannel.get(settings) === "stable" ? "stable" : "canary";
 	} catch {
 		return undefined;
 	}
@@ -2287,7 +2288,7 @@ function readPersistedChannel(): UpdateChannel | undefined {
 /** Persist an explicit channel switch; tolerated as a no-op when settings are unavailable. */
 function persistChannel(channel: UpdateChannel): void {
 	try {
-		cfgUpdateChannel.set(settings, channel);
+		cfgUpdateChannel.set(settings, channel === "stable" ? "stable" : "nightly");
 	} catch {
 		// Outside a CLI host the explicit flag still applied for this run.
 	}
@@ -2566,22 +2567,19 @@ async function runOmpxUpdate(opts: UpdateOptions): Promise<UpdateOutcome> {
 	if (!opts.check && !(await canSelfUpdate())) {
 		throw new Error("Only a standalone ompx executable can install or roll back OMPX updates");
 	}
-	const cwd = getProjectDir();
-	const config =
-		!opts.check && (opts.rollback || opts.channel)
-			? await Settings.init({ cwd })
-			: await Settings.loadReadOnly({ cwd });
+
 	const lock = opts.check ? undefined : acquireInstallLock();
 	try {
-		const persisted = cfgUpdateChannel.get(config);
-		const channel = opts.channel ?? persisted;
+		const persisted = readOmpxChannel() ?? "nightly";
+		const channel = opts.channel === "canary" ? "nightly" : (opts.channel ?? persisted);
 		console.log(`Current version: ${VERSION}`);
 		let release: OmpxRelease | undefined;
 		if (!opts.rollback) {
-			console.log(`Channel: ${channel === "canary" ? "nightly" : "stable"}`);
+			console.log(`Channel: ${channel}`);
 			release = await fetchOmpxRelease(channel);
 			const comparison = compareVersions(release.version, VERSION);
-			if (channel === persisted && (comparison < 0 || (comparison === 0 && !opts.force))) {
+			if ((comparison < 0 && channel === persisted) || (comparison === 0 && !opts.force)) {
+				if (!opts.check && channel !== persisted) saveOmpxChannel(channel);
 				console.log("Already up to date");
 				return { kind: "current" };
 			}
@@ -2590,9 +2588,9 @@ async function runOmpxUpdate(opts: UpdateOptions): Promise<UpdateOutcome> {
 		}
 		const version = await installOmpxBinary(process.execPath, release, opts.onProgress);
 		if (opts.rollback) {
-			cfgUpdateAuto.set(config, false);
+			cfgUpdateAuto.set(await Settings.init({ cwd: getProjectDir() }), false);
 			console.log("Automatic updates disabled after rollback");
-		} else if (opts.channel) cfgUpdateChannel.set(config, channel);
+		} else if (opts.channel) saveOmpxChannel(channel);
 		await syncRelayAfterVerifiedUpdate(process.execPath);
 		console.log(`Installed ompx/${version}. Restart ompx to use it.`);
 		return { kind: "installed", version };
