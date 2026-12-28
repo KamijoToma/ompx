@@ -94,6 +94,7 @@ describe("OMP-X standalone releases", () => {
 			const shared = "update:\n  channel: canary\n";
 			await Bun.write(original, shared);
 			await fs.symlink(original, path.join(dir, "config.yml"));
+			await Bun.write(path.join(dir, ".omp", "config.yml"), "update: {channel: stable}\n");
 			const config = await Settings.init({ cwd: dir });
 			expect(cfgUpdateChannel.get(config)).toBe("nightly");
 			const requests = stubFetch(NOT_FOUND);
@@ -109,6 +110,7 @@ describe("OMP-X standalone releases", () => {
 			expect(cfgUpdateChannel.get(await Settings.loadReadOnly({ cwd: dir }))).toBe("stable");
 			cfgUpdateChannel.set(config, "nightly");
 			await config.flush();
+			expect(cfgUpdateChannel.provenance(config)).toBe("global");
 			await expect(fetchOmpxRelease()).rejects.toThrow("channel-nightly");
 			cfgUpdateChannel.unset(config);
 			await config.flush();
