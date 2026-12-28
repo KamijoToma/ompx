@@ -2,7 +2,7 @@
   "upstream": "a5437f9f4403f4ea4347352bea1a2b22e7a82cd5",
   "maintenance": "0b472b450f3607cf9e364303ce8367d059acdc2c",
   "patches": {
-    "patch/distribution": "ba1015e9b1b03c4fdb89c28afeaf094cd713983c",
+    "patch/distribution": "d22b6eacc6e7d91de47226cc81ad5f1111d46afe",
     "patch/rex-fork": "792ce3c86b5644fb8cb8d4969a2c3128c025ca90",
     "patch/stream-recovery": "0e8db3de221e8cc2112061d2dbd8702a8244140f",
     "patch/proxy-models": "b78179fdfb32cc9eae26c4693d1a15a385050cb8"
