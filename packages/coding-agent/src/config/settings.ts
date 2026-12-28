@@ -42,6 +42,7 @@ import type { ModelRole } from "../config/model-roles";
 import { loadCapability } from "../discovery";
 import { AgentStorage, type AgentStorageApi } from "../session/agent-storage";
 import { type CompactionMethod, DEFAULT_COMPACTION_METHOD_ORDER } from "../session/compaction";
+import { readOmpxChannel, saveOmpxChannel } from "../cli/ompx-channel";
 import { writeFileAtomically } from "../utils/atomic-file";
 import { isRegisteredSearchEngine } from "../web/search/provider";
 import { stringifyYamlConfig } from "@oh-my-pi/pi-utils/yaml-config";
@@ -1512,6 +1513,13 @@ export class Settings {
 	 * a setting, or one entry of a record setting — for the next save.
 	 */
 	#stageGlobal(segments: readonly string[], value: unknown): void {
+		if (this.#persist && segments[0] === "update" && segments[1] === "channel") {
+			if (value !== "stable" && value !== "nightly" && value !== undefined) throw new Error("Invalid OMPX channel");
+			saveOmpxChannel(value, this.#agentDir);
+			if (value === undefined) deleteByPath(this.#global, segments);
+			else setByPath(this.#global, segments, value);
+			return;
+		}
 		const key = JSON.stringify(segments);
 		this.#captureGlobalMutation(key, this.#modifiedPathMutations, getByPath(this.#global, segments));
 		if (value === undefined) deleteByPath(this.#global, segments);
@@ -1917,6 +1925,7 @@ export class Settings {
 				// recreates it; keep the last good layer instead of rebuilding it from pending writes.
 				const quarantined = this.#configPath !== null && this.#quarantinedYamlTargets.has(this.#configPath);
 				const settings = globalResult.value.settings ?? (quarantined ? structuredClone(this.#global) : {});
+				this.#applyInstallChannel(settings);
 				this.#applyPendingGlobalWrites(settings);
 				const accepted = adopt({
 					layer: "global",
@@ -2727,6 +2736,13 @@ export class Settings {
 		this.#validateAll();
 		return this;
 	}
+	#applyInstallChannel(layer: RawSettings): void {
+		const channel = readOmpxChannel(this.#agentDir);
+		const segments = ["update", "channel"];
+		if (channel === undefined) deleteByPath(layer, segments);
+		else setByPath(layer, segments, channel);
+	}
+
 	async #loadGlobalSettings(): Promise<void> {
 		this.#storage = await AgentStorage.open(getAgentDbPath(this.#agentDir));
 		const existingConfig = await this.#loadExistingMainYaml();
@@ -2736,6 +2752,7 @@ export class Settings {
 			await this.#migrateFromLegacy();
 			this.#global = await this.#loadYaml(this.#configPath!);
 		}
+		this.#applyInstallChannel(this.#global);
 		await this.#seedLastChangelogVersionMarker();
 		this.#loadedGlobalSettings = true;
 	}
@@ -2750,6 +2767,7 @@ export class Settings {
 		if (globalResult.value) {
 			this.#global = globalResult.value;
 		}
+		this.#applyInstallChannel(this.#global);
 		if (this.#configPath !== null) this.#loadedGlobalSettings = structuredClone(this.#global);
 
 		this.#configOverlay = await this.#loadConfigOverlays();
@@ -2790,6 +2808,7 @@ export class Settings {
 	 * edited files report false, so the write is staged and the save re-reads and merges as usual).
 	 */
 	#globalWriteIsNoop(segments: readonly string[], value: unknown): boolean {
+		if (this.#persist && segments[0] === "update" && segments[1] === "channel") return false;
 		if (!settingValuesEqual(getByPath(this.#global, segments), value)) return false;
 		if (!this.#persist || !this.#configPath) return true;
 		let source: string;
@@ -4723,6 +4742,7 @@ export class Settings {
 	 * Notifies every setting whose effective value changed.
 	 */
 	#adoptSavedGlobal(saved: RawSettings, source: string): void {
+		this.#applyInstallChannel(saved);
 		this.#applyPendingGlobalWrites(saved);
 		this.#keepReadableValues(saved, this.#global, source);
 		const overlay = this.#writableConfigOverlay(saved, source);
@@ -4874,6 +4894,10 @@ export class Settings {
 			}
 		}
 		merged = this.#deepMerge(merged, layers.configOverlay, { arrays: "layer" });
+		// A checkout or overlay cannot switch the installed executable to a different release stream.
+		const channel = getByPath(layers.global, ["update", "channel"]);
+		if (channel === undefined) deleteByPath(merged, ["update", "channel"]);
+		else setByPath(merged, ["update", "channel"], channel, { copyParents: true });
 		return this.#deepMerge(merged, layers.overrides);
 	}
 
