@@ -256,14 +256,14 @@ describe("disposeTerminalTitleState", () => {
 	it("leaves the run state to a terminal that shows it, and takes it back when the terminal stops", () => {
 		setTerminalTitleState("working");
 		setTerminalTitleStateShownByTerminal(true);
-		expect(titles().at(-1)).toBe("π: my-project");
+		expect(titles().at(-1)).toBe("OMPX: my-project");
 		// No spinner frames rewrite the tab's label, and a wait on the user adds no `!`.
 		expect(ticked(4000)).toEqual([]);
 		setTerminalTitleState("attention");
 		expect(titles()).toEqual([]);
 
 		setTerminalTitleStateShownByTerminal(false);
-		expect(titles()).toEqual(["π ! my-project"]);
+		expect(titles()).toEqual(["OMPX ! my-project"]);
 		setTerminalTitleState("working");
 		expect(ticked(400).length).toBeGreaterThan(0);
 	});
