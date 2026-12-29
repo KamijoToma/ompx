@@ -2,6 +2,7 @@
 import argparse
 import difflib
 import fnmatch
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -107,28 +108,96 @@ def replay(base, upstream, downstream, rules):
     return upstream if base == downstream else None
 
 
+MANIFEST = 'packages/coding-agent/package.json'
+CATALOG = 'packages/catalog/src/compat/rules.json'
+RULES = CATALOG.removesuffix('.json')
+BRAND = {'description', 'homepage', 'bugs', 'repository', 'bin'}
+
+
+def observe(action):
+    # Only Git blobs, never the runner filesystem, index credentials or working-tree links.
+    if 'read' in action:
+        path, start = action['read'], action.get('start', 1)
+        require(isinstance(path, str) and re.fullmatch(r'packages/[\w-]+/(src|test)/[\w/-]+(?:\.test)?\.tsx?', path)
+                and type(start) is int and start > 0, 'Invalid context request')
+        if not git('ls-tree', 'HEAD', '--', path).startswith('100644 blob '):
+            return 'Not found'
+        return '\n'.join(git('show', 'HEAD:' + path).splitlines()[start-1:start+99])[:6000]
+    term = action.get('search')
+    require(isinstance(term, str) and re.fullmatch(r'[\w.$/-]{3,100}', term), 'Invalid search term')
+    result = subprocess.run(['git', 'grep', '-n', '-F', '-I', '-e', term, 'HEAD', '--',
+                             'packages/*/src/*.ts', 'packages/*/test/*.ts'], text=True, stdout=subprocess.PIPE)
+    require(result.returncode in (0, 1), 'Search failed')
+    return result.stdout[:6000]
+
+
+def agent(name, patch, **context):
+    observations = []
+    for turn in range(6):
+        answer = ask_omp(name, dict(intent=patch['intent'], observations=observations, **context), 'rebase.md')
+        try:
+            action = json.loads(answer)
+        except ValueError:
+            action = None
+        if not isinstance(action, dict):
+            observations.append({'error': 'Expected a single JSON object'})
+        elif 'read' in action or 'search' in action:
+            observations.append({'request': action, 'result': observe(action)})
+        else:
+            return action
+    raise SystemExit('OMP context budget exhausted')
+
+
+def resolve_manifest(patch):
+    base, upstream, downstream = [json.loads(git('show', f':{n}:{MANIFEST}')) for n in (1, 2, 3)]
+    changed = {k for k in base.keys() | downstream.keys() if base.get(k) != downstream.get(k) or
+               (k in base) != (k in downstream)}
+    require(changed and changed <= BRAND and all(k in downstream and upstream.get(k) in (base.get(k), downstream[k])
+            for k in changed), 'Unexpected manifest changes or competing edits')
+    fields = changed | {k for k in base.keys() | upstream.keys() if base.get(k) != upstream.get(k)}
+    sides = {k: dict(base=base.get(k), upstream=upstream.get(k), downstream=downstream.get(k)) for k in sorted(fields)}
+    choice = agent(MANIFEST, patch, fields=sides)
+    owners = {k: 'downstream' if k in changed else 'upstream' for k in fields}
+    require(choice == {'fields': owners}, 'OMP field decision violates package ownership')
+    for key, owner in choice['fields'].items():
+        if owner == 'downstream':
+            upstream[key] = downstream[key]
+    require(upstream.get('bin') == {'ompx': 'src/cli.ts'}, 'Unexpected CLI entry')
+    Path(MANIFEST).write_text(json.dumps(upstream, indent='\t', ensure_ascii=False) + '\n')
+
+
+def resolve_catalog(patch):
+    folder = OPS.parent / 'catalog'
+    inputs = subprocess.check_output(['git', 'ls-files', '--stage', '-z', '--', RULES])
+    require(hashlib.sha256(inputs).hexdigest() == (folder / 'inputs').read_text().strip(),
+            'Catalog inputs differ from the isolated build')
+    paths = git('diff', '--cached', '--name-only', 'HEAD', '--', RULES).splitlines()
+    require(paths and agent(CATALOG, patch, generated_from=paths) == {'regenerate': True}, 'Catalog repair rejected')
+    data = (folder / 'rules.json').read_bytes()
+    require(len(data) <= 8_000_000 and json.loads(data)['version'] == 1, 'Invalid compiled catalog')
+    Path(CATALOG).write_bytes(data)
+
+
 def resolve_source(name, patch, source, match):
     upstream, base, downstream = match.groups()
     require(all(side.strip() for side in match.groups()) and base != downstream, 'Ambiguous source conflict')
     payload = {'intent': patch['intent'], 'base': base, 'upstream': upstream, 'downstream': downstream,
                'before': source[max(0, match.start() - 800):match.start()],
                'after': source[match.end():match.end() + 800]}
-    candidate = replay(base, upstream, downstream, patch['source_paths'][name])
+    candidate = replay(base, upstream, downstream, patch.get('source_paths', {}).get(name, []))
     if candidate is not None:
         payload['candidate'] = candidate
-    answer = ask_omp(name, payload, 'source-repair.md')
-    if answer == 'ACCEPT':
-        require(candidate is not None, 'Cannot accept an unregistered edit')
+        require(ask_omp(name, payload, 'source-repair.md') == 'ACCEPT', 'Source replay rejected')
         return candidate, True
-    try:
-        result = json.loads(answer)
-    except ValueError:
-        raise SystemExit('Invalid source repair JSON') from None
+    result = agent(name, patch, **payload)
     require(isinstance(result, dict) and set(result) == {'replacement'} and isinstance(result['replacement'], str),
             'Expected one source replacement')
     replacement = result['replacement'].removesuffix('\n') + '\n'
     require(replacement.strip() and len(replacement) <= 24000 and '\x00' not in replacement, 'Invalid replacement')
-    return replacement, False
+    require(len(replacement.splitlines()) <= 120 and not re.search(r'@ts-|eslint-disable|oxlint-disable|biome-ignore', replacement),
+            'Unsafe source replacement')
+    verdict = ask_omp(name, dict(**payload, replacement=replacement), 'rebase-review.md', (MODELS[1],))
+    return replacement, verdict == 'ACCEPT'
 
 
 def repair_source(name, patch, out):
@@ -170,15 +239,33 @@ def probe():
 
 def repair(patch, out):
     paths = git('diff', '--name-only', '--diff-filter=U', '-z').rstrip('\0').split('\0')
-    allowed = set(patch['auto_paths']) | set(patch.get('source_paths', {}))
+    allowed = set(patch['auto_paths']) | set(patch.get('source_paths', {})) | set(patch.get('repair_paths', []))
+    if patch['id'] == 'distribution':
+        allowed.add(MANIFEST)
+    if patch['id'] == 'proxy-models':
+        allowed.add(CATALOG)
     require(all(p and p in allowed for p in paths), f'Manual review required: {paths}')
     for name in paths:
         path = Path(name)
-        require(path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(Path.cwd()), 'Unsafe conflict')
+        require(path.is_file() and path.resolve() == Path.cwd() / name and '..' not in path.parts, 'Unsafe conflict')
+        if name in (MANIFEST, CATALOG):
+            stages = git('ls-files', '-u', '--', name).splitlines()
+            require(len(stages) == 3 and all(row.startswith('100644 ') for row in stages), 'Unsafe metadata conflict')
+            if name == MANIFEST:
+                resolve_manifest(patch)
+            else:
+                resolve_catalog(patch)
+            git('add', '--', name)
+            review = out / 'repairs'
+            review.mkdir(parents=True, exist_ok=True)
+            (review / f'verified-{rev("REBASE_HEAD")}-{path.name}.diff').write_text(
+                git('diff', '--cached', '--no-ext-diff', 'HEAD', '--', name) + '\n')
+            print(f'Validated OMP resolution: {name}', flush=True)
+            continue
         require(not any(fnmatch.fnmatch(name.lower(), pattern) for pattern in (
             '.*', 'ops/*', 'scripts/*', '*auth*', '*update*', '*secret*', '*test.*', '*release*', '*manifest*')),
             'Protected conflict')
-        if name in patch.get('source_paths', {}):
+        if name in patch.get('source_paths', {}) or name in patch.get('repair_paths', []):
             require(name.endswith('.ts') and '/src/' in name and patch['tests'], 'Missing source test policy')
             repair_source(name, patch, out)
             git('add', '--', name)
@@ -194,6 +281,21 @@ def repair(patch, out):
         path.write_text(source)
         git('add', '--', name)
     git('diff', '--cached', '--check')
+
+
+def adapt_title_fixtures():
+    # Upstream adds literal expectations alongside the existing branded fixtures.
+    # The model never edits tests. Only change the leading product glyph in strings.
+    name = 'packages/coding-agent/test/terminal-title-state.test.ts'
+    path = Path(name)
+    require(path.resolve() == Path.cwd() / name and path.is_file(), 'Unsafe title fixture')
+    source = path.read_text()
+    branded = re.sub(r'"π(?=[: ])', '"OMPX', source)
+    if branded != source:
+        path.write_text(branded)
+        git('add', '--', name)
+        tip = git('commit-tree', git('write-tree'), '-p', 'HEAD', '-m', 'Adapt upstream terminal title fixtures to OMPX')
+        git('switch', '--detach', tip)
 
 
 def plan(prefix, upstream, out, trial=False):
@@ -223,6 +325,8 @@ def plan(prefix, upstream, out, trial=False):
             while code:
                 repair(patch, out)
                 code = git('-c', 'core.editor=true', 'rebase', '--continue', check=False)
+            if patch['id'] == 'distribution':
+                adapt_title_fixtures()
         new[branch] = rev('HEAD')
         require(new[branch] != base, f'Patch disappeared: {branch}')
         if integrated == base:
@@ -277,7 +381,8 @@ def load(out):
     old, new = data['old'], data['new']
     names = {'main', 'dist'} | {'patch/' + p['id'] for p in registry()}
     require(set(new) == names and set(old) == names | {'maintenance'}, 'Unexpected refs')
-    require(all(re.fullmatch('[0-9a-f]{40}', s) for s in [*old.values(), *new.values()]), 'Invalid object id')
+    require(all(isinstance(s, str) and re.fullmatch('[0-9a-f]{40}', s) and s != '0' * 40
+                for s in [*old.values(), *new.values()]), 'Invalid object id')
     git('fetch', '--no-tags', str(out / 'candidate.bundle'), 'refs/ompx/*:refs/ompx/*')
     for branch, sha in new.items():
         if sha != old[branch]:
@@ -292,6 +397,17 @@ def publish(out):
     require(not json.loads((out / 'plan.json').read_text()).get('trial'), 'Trial candidates cannot be published')
     old, new = load(out)
     require(rev('HEAD') == old['maintenance'], 'Maintenance changed')
+    if os.getenv('GITHUB_ACTIONS') == 'true':
+        require(os.environ.get('GITHUB_REPOSITORY') == 'KamijoToma/ompx' and
+                os.environ.get('GITHUB_REF') == 'refs/heads/dist' and os.environ.get('GITHUB_SHA') == old['dist'],
+                'Wrong repository or stale distribution')
+        require(new['main'] == rev('upstream/main'), 'Upstream changed during verification')
+    for branch, tip in new.items():
+        if branch.startswith('patch/'):
+            require(tip != new['main'] and git('merge-base', '--is-ancestor', new['main'], tip, check=False) == 0,
+                    f'Patch must extend the selected upstream: {branch}')
+            require(not git('diff', '--name-only', new['main'], tip, '--', '.github/workflows', 'ops'),
+                    f'Patch changed trusted automation: {branch}')
     require(git('merge-base', '--is-ancestor', old['main'], new['main'], check=False) == 0, 'Not a fast-forward')
     for branch, expected in old.items():
         require(rev('refs/remotes/origin/' + branch) == expected, f'Branch changed during verification: {branch}')
@@ -304,14 +420,17 @@ def publish(out):
     for path, source in workflows.items():
         require(git('rev-parse', new['dist'] + ':' + path) == git('rev-parse', old['maintenance'] + ':' + source),
                 f'Workflow mismatch: {path}')
-    args = ['push', '--atomic']
+    require(git('rev-parse', new['dist'] + ':ops/integrate.py') == git('rev-parse', old['maintenance'] + ':ops/integrate.py'),
+            'Untrusted integration policy')
+    args = ['push', '--atomic', '--no-follow-tags']
     refs = []
     for branch, sha in new.items():
         ref = 'refs/heads/' + branch
-        args.append(f'--force-with-lease={ref}:{old[branch]}')
         refs.append(f'{sha}:{ref}')
         if branch.startswith('patch/') and sha != old[branch]:
-            refs.append(f'{old[branch]}:refs/heads/snapshot/{new["dist"]}/{branch[6:]}')
+            backup = f'refs/heads/snapshot/{new["dist"]}/{branch[6:]}'
+            args.extend([f'--force-with-lease={ref}:{old[branch]}', f'--force-with-lease={backup}:'])
+            refs.append(f'{old[branch]}:{backup}')
     git(*args, 'origin', *refs)
 
 

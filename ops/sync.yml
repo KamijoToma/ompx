@@ -13,7 +13,38 @@ concurrency:
   group: ompx-integration
   cancel-in-progress: false
 jobs:
+  catalog:
+    if: github.repository == 'KamijoToma/ompx' && github.ref == 'refs/heads/dist'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    outputs:
+      upstream: ${{ steps.base.outputs.sha }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: maintenance
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: .bun-version
+      - name: Check repair and branch policy
+        run: python3 -I ops/test_rebase.py
+      - id: base
+        run: |
+          git fetch --no-tags https://github.com/can1357/oh-my-pi.git refs/heads/main:refs/remotes/upstream/main
+          echo "sha=$(git rev-parse upstream/main)" >> "$GITHUB_OUTPUT"
+      - run: bash ops/catalog.sh "$RUNNER_TEMP/catalog"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: catalog-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/catalog
+          retention-days: 1
+          if-no-files-found: error
   plan:
+    needs: catalog
     if: github.repository == 'KamijoToma/ompx' && github.ref == 'refs/heads/dist'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -29,12 +60,20 @@ jobs:
           ref: maintenance
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: catalog-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/catalog
       - id: setup
+        env:
+          SELECTED: ${{ needs.catalog.outputs.upstream }}
         run: |
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           git config user.name 'OMP-X Bot'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git fetch --no-tags https://github.com/can1357/oh-my-pi.git refs/heads/main:refs/remotes/upstream/main
+          [[ $SELECTED =~ ^[0-9a-f]{40}$ ]] && git merge-base --is-ancestor "$SELECTED" upstream/main || exit 1
+          git update-ref refs/remotes/upstream/main "$SELECTED"
           cp -R ops "$RUNNER_TEMP/policy"
           cd "$RUNNER_TEMP"
           npm install --prefix "$RUNNER_TEMP/runner" --ignore-scripts @oh-my-pi/pi-coding-agent@19.8.14
@@ -187,7 +226,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 -I ops/fix.py submit "$RUNNER_TEMP"
   publish:
-    needs: [plan, verify]
+    needs: [catalog, plan, verify]
     if: ${{ !inputs.trial && needs.verify.outputs.passed == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -203,7 +242,13 @@ jobs:
         with:
           name: integration-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/candidate
-      - run: python3 -I ops/integrate.py publish "$RUNNER_TEMP/candidate"
+      - env:
+          SELECTED: ${{ needs.catalog.outputs.upstream }}
+        run: |
+          git fetch --no-tags https://github.com/can1357/oh-my-pi.git refs/heads/main:refs/remotes/upstream/main
+          [[ $SELECTED =~ ^[0-9a-f]{40}$ ]] && git merge-base --is-ancestor "$SELECTED" upstream/main || exit 1
+          git update-ref refs/remotes/upstream/main "$SELECTED"
+          python3 -I ops/integrate.py publish "$RUNNER_TEMP/candidate"
       - if: vars.OMPX_NIGHTLY == 'enabled'
         env:
           GH_TOKEN: ${{ github.token }}
