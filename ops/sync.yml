@@ -227,17 +227,19 @@ jobs:
         run: python3 -I ops/fix.py submit "$RUNNER_TEMP"
   publish:
     needs: [catalog, plan, verify]
-    if: ${{ !inputs.trial && needs.verify.outputs.passed == 'true' }}
+    if: ${{ !inputs.trial && needs.verify.outputs.passed == 'true' && github.repository == 'KamijoToma/ompx' && github.ref == 'refs/heads/dist' }}
+    environment: ompx-publisher
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
-      contents: write
+      contents: read
       actions: write
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          ref: maintenance
+          ref: ${{ needs.plan.outputs.maintenance }}
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
           name: integration-${{ github.run_id }}-${{ github.run_attempt }}
@@ -248,6 +250,20 @@ jobs:
           git fetch --no-tags https://github.com/can1357/oh-my-pi.git refs/heads/main:refs/remotes/upstream/main
           [[ $SELECTED =~ ^[0-9a-f]{40}$ ]] && git merge-base --is-ancestor "$SELECTED" upstream/main || exit 1
           git update-ref refs/remotes/upstream/main "$SELECTED"
+      - name: Publish verified refs atomically
+        env:
+          PUBLISH_KEY: ${{ secrets.OMPX_PUBLISH_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -rf "$dir"' EXIT
+          printf '%s\n' "$PUBLISH_KEY" > "$dir/key"
+          unset PUBLISH_KEY
+          test "$(ssh-keygen -lf "$dir/key" | cut -d' ' -f2)" = 'SHA256:sDt7zE9AYy5pAQNRpOaP+VPUu8iqbdTWcnvJ2OMrrkw'
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$dir/known_hosts"
+          export GIT_SSH_COMMAND="ssh -F /dev/null -i $dir/key -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$dir/known_hosts"
+          git remote set-url --push origin git@github.com:KamijoToma/ompx.git
           python3 -I ops/integrate.py publish "$RUNNER_TEMP/candidate"
       - if: vars.OMPX_NIGHTLY == 'enabled'
         env:
