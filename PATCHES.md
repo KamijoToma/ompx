@@ -1,15 +1,15 @@
 # OMP-X 补丁看板
 
-发行分支 `dist` [cac853577e](https://github.com/KamijoToma/ompx/commit/cac853577e640edc2c8a8b60804fc2c2c763897a) · [锁文件](https://github.com/KamijoToma/ompx/blob/cac853577e640edc2c8a8b60804fc2c2c763897a/ops/patches.lock.json) · 集成基线 [a5437f9f44](https://github.com/can1357/oh-my-pi/commit/a5437f9f4403f4ea4347352bea1a2b22e7a82cd5) · 当前上游 [7ad50dc4aa](https://github.com/can1357/oh-my-pi/commit/7ad50dc4aad44c9448fd45a6c15fb8c510dd04b0) · 集成时的维护版本 [83f0781747](https://github.com/KamijoToma/ompx/commit/83f0781747c1693fd4382cabd6f374d29b1e3e79)
+发行分支 `dist` [4d5a58e803](https://github.com/KamijoToma/ompx/commit/4d5a58e80374ff648516a14de10bce630d932e08) · [锁文件](https://github.com/KamijoToma/ompx/blob/4d5a58e80374ff648516a14de10bce630d932e08/ops/patches.lock.json) · 集成基线 [7ad50dc4aa](https://github.com/can1357/oh-my-pi/commit/7ad50dc4aad44c9448fd45a6c15fb8c510dd04b0) · 当前上游 [7ad50dc4aa](https://github.com/can1357/oh-my-pi/commit/7ad50dc4aad44c9448fd45a6c15fb8c510dd04b0) · 集成时的维护版本 [7c06baccd9](https://github.com/KamijoToma/ompx/commit/7c06baccd91f12e5964c1db05d735b2278586240)
 
 ## 补丁集成情况
 
 | 补丁 | 登记意图 | 上游 PR | 分支最新提交 | dist 锁定提交 | 集成状态 |
 |---|---|---|---|---|---|
-| [distribution](https://github.com/KamijoToma/ompx/tree/patch/distribution) | Keep ompx independent from omp. Preserve separate data, signed OMP-X updates and opt-in reporting. | 未登记 | [d22b6eacc6](https://github.com/KamijoToma/ompx/commit/d22b6eacc6e7d91de47226cc81ad5f1111d46afe) | [d22b6eacc6](https://github.com/KamijoToma/ompx/commit/d22b6eacc6e7d91de47226cc81ad5f1111d46afe) | 已集成 |
-| [rex-fork](https://github.com/KamijoToma/ompx/tree/patch/rex-fork) | Launch /fork in Rex panes or tabs without interrupting the current session. Respect nested multiplexers, Tern precedence and argv boundaries. | [#21865](https://github.com/can1357/oh-my-pi/pull/21865) 开放 | [792ce3c86b](https://github.com/KamijoToma/ompx/commit/792ce3c86b5644fb8cb8d4969a2c3128c025ca90) | [792ce3c86b](https://github.com/KamijoToma/ompx/commit/792ce3c86b5644fb8cb8d4969a2c3128c025ca90) | 已集成 |
-| [stream-recovery](https://github.com/KamijoToma/ompx/tree/patch/stream-recovery) | Recognize transient Codex mid-reply EOF, TLS frame failures and restart closes. Never replay unfinished tools or retry policy or authentication failures. | [#22310](https://github.com/can1357/oh-my-pi/pull/22310) 开放 | [0e8db3de22](https://github.com/KamijoToma/ompx/commit/0e8db3de221e8cc2112061d2dbd8702a8244140f) | [0e8db3de22](https://github.com/KamijoToma/ompx/commit/0e8db3de221e8cc2112061d2dbd8702a8244140f) | 已集成 |
-| [proxy-models](https://github.com/KamijoToma/ompx/tree/patch/proxy-models) | Recover reviewed logical model capabilities on proxy routes, preserving exact matches, opaque routes and provider-specific thinking behavior. Keep model policy in KDL. | [#17167](https://github.com/can1357/oh-my-pi/pull/17167) 开放 | [b78179fdfb](https://github.com/KamijoToma/ompx/commit/b78179fdfb32cc9eae26c4693d1a15a385050cb8) | [b78179fdfb](https://github.com/KamijoToma/ompx/commit/b78179fdfb32cc9eae26c4693d1a15a385050cb8) | 已集成 |
+| [distribution](https://github.com/KamijoToma/ompx/tree/patch/distribution) | Keep ompx independent from omp. Preserve separate data, signed OMP-X updates and opt-in reporting. | 未登记 | [8fd53d1f53](https://github.com/KamijoToma/ompx/commit/8fd53d1f53eecb60b55378132260ed2841be054d) | [8fd53d1f53](https://github.com/KamijoToma/ompx/commit/8fd53d1f53eecb60b55378132260ed2841be054d) | 已集成 |
+| [rex-fork](https://github.com/KamijoToma/ompx/tree/patch/rex-fork) | Launch /fork in Rex panes or tabs without interrupting the current session. Respect nested multiplexers, Tern precedence and argv boundaries. | [#21865](https://github.com/can1357/oh-my-pi/pull/21865) 开放 | [21f5fdee05](https://github.com/KamijoToma/ompx/commit/21f5fdee052f4169795d3d3150d2e0c8ccabc5a3) | [21f5fdee05](https://github.com/KamijoToma/ompx/commit/21f5fdee052f4169795d3d3150d2e0c8ccabc5a3) | 已集成 |
+| [stream-recovery](https://github.com/KamijoToma/ompx/tree/patch/stream-recovery) | Recognize transient Codex mid-reply EOF, TLS frame failures and restart closes. Never replay unfinished tools or retry policy or authentication failures. | [#22310](https://github.com/can1357/oh-my-pi/pull/22310) 开放 | [8da09303dd](https://github.com/KamijoToma/ompx/commit/8da09303dda52c8ba3ee8386dd01f294e9bbabd5) | [8da09303dd](https://github.com/KamijoToma/ompx/commit/8da09303dda52c8ba3ee8386dd01f294e9bbabd5) | 已集成 |
+| [proxy-models](https://github.com/KamijoToma/ompx/tree/patch/proxy-models) | Recover reviewed logical model capabilities on proxy routes, preserving exact matches, opaque routes and provider-specific thinking behavior. Keep model policy in KDL. | [#17167](https://github.com/can1357/oh-my-pi/pull/17167) 开放 | [c7a749e5bf](https://github.com/KamijoToma/ompx/commit/c7a749e5bffa48a9aa068d8160009e0564474d56) | [c7a749e5bf](https://github.com/KamijoToma/ompx/commit/c7a749e5bffa48a9aa068d8160009e0564474d56) | 已集成 |
 
 ## 上游吸收证据
 
@@ -18,9 +18,9 @@
 | 补丁 | 检测上游 | 检测补丁 | 判定 | 证据 | 登记的回归测试 |
 |---|---|---|---|---|---|
 | `distribution` | — | — | 未检测 | — | — |
-| `rex-fork` | [7ad50dc4aa](https://github.com/can1357/oh-my-pi/commit/7ad50dc4aad44c9448fd45a6c15fb8c510dd04b0) | [792ce3c86b](https://github.com/KamijoToma/ompx/commit/792ce3c86b5644fb8cb8d4969a2c3128c025ca90) | 尚无吸收证据 | — | packages/coding-agent/test/terminal-launch.test.ts、packages/coding-agent/test/modes/controllers/fork-command.test.ts、packages/coding-agent/test/interactive-mode-fork-placement.test.ts |
-| `stream-recovery` | [7ad50dc4aa](https://github.com/can1357/oh-my-pi/commit/7ad50dc4aad44c9448fd45a6c15fb8c510dd04b0) | [0e8db3de22](https://github.com/KamijoToma/ompx/commit/0e8db3de221e8cc2112061d2dbd8702a8244140f) | 尚无吸收证据 | — | packages/ai/test/error-id.test.ts、packages/ai/test/providers/openai-codex-error.test.ts、packages/coding-agent/test/turn-recovery-replay-unsafe.test.ts、packages/coding-agent/test/interactive-mode-loop-provider-error.test.ts |
-| `proxy-models` | [7ad50dc4aa](https://github.com/can1357/oh-my-pi/commit/7ad50dc4aad44c9448fd45a6c15fb8c510dd04b0) | [b78179fdfb](https://github.com/KamijoToma/ompx/commit/b78179fdfb32cc9eae26c4693d1a15a385050cb8) | 尚无吸收证据 | — | packages/catalog/test/gateway-reference.test.ts、packages/coding-agent/test/model-discovery.test.ts |
+| `rex-fork` | [7ad50dc4aa](https://github.com/can1357/oh-my-pi/commit/7ad50dc4aad44c9448fd45a6c15fb8c510dd04b0) | [21f5fdee05](https://github.com/KamijoToma/ompx/commit/21f5fdee052f4169795d3d3150d2e0c8ccabc5a3) | 尚无吸收证据 | — | packages/coding-agent/test/terminal-launch.test.ts、packages/coding-agent/test/modes/controllers/fork-command.test.ts、packages/coding-agent/test/interactive-mode-fork-placement.test.ts |
+| `stream-recovery` | [7ad50dc4aa](https://github.com/can1357/oh-my-pi/commit/7ad50dc4aad44c9448fd45a6c15fb8c510dd04b0) | [8da09303dd](https://github.com/KamijoToma/ompx/commit/8da09303dda52c8ba3ee8386dd01f294e9bbabd5) | 尚无吸收证据 | — | packages/ai/test/error-id.test.ts、packages/ai/test/providers/openai-codex-error.test.ts、packages/coding-agent/test/turn-recovery-replay-unsafe.test.ts、packages/coding-agent/test/interactive-mode-loop-provider-error.test.ts |
+| `proxy-models` | [7ad50dc4aa](https://github.com/can1357/oh-my-pi/commit/7ad50dc4aad44c9448fd45a6c15fb8c510dd04b0) | [c7a749e5bf](https://github.com/KamijoToma/ompx/commit/c7a749e5bffa48a9aa068d8160009e0564474d56) | 尚无吸收证据 | — | packages/catalog/test/gateway-reference.test.ts、packages/coding-agent/test/model-discovery.test.ts |
 
 [吸收检测与验证记录](https://github.com/KamijoToma/ompx/actions/workflows/ompx-status.yml) · [评审跟进记录](https://github.com/KamijoToma/ompx/actions/workflows/ompx-follow.yml)
 
@@ -28,11 +28,11 @@
 
 | 启动时间（UTC） | 集成运行 | 工作流结果 | 修复尝试及后续操作 |
 |---|---|---|---|
+| 2026-12-29 08:18 | [#9 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/52480353912/attempts/1) | 成功 | [发布 成功](https://github.com/KamijoToma/ompx/actions/runs/52480353912/job/162367643861) |
 | 2026-12-29 07:47 | [#8 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/52475773643/attempts/1) | 失败 | [发布 失败](https://github.com/KamijoToma/ompx/actions/runs/52475773643/job/162350175374) |
 | 2026-12-29 02:59 | [#7 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/52437414946/attempts/1) | 失败 | 暂无记录 |
 | 2026-12-27 23:58 | [#6 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/52191493131/attempts/1) | 失败 | 暂无记录 |
 | 2026-12-27 09:54 | [#5 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/52091094432/attempts/1) | 成功 | [诊断 1 成功](https://github.com/KamijoToma/ompx/actions/runs/52091094432/job/161070874240) · [复测 1 成功](https://github.com/KamijoToma/ompx/actions/runs/52091094432/job/161071246195) · [诊断 2 成功](https://github.com/KamijoToma/ompx/actions/runs/52091094432/job/161071571105) · [复测 2 成功](https://github.com/KamijoToma/ompx/actions/runs/52091094432/job/161072114938) |
-| 2026-12-27 09:47 | [#4 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/52090283706/attempts/1) | 失败 | [复测 1 失败](https://github.com/KamijoToma/ompx/actions/runs/52090283706/job/161068174043) |
 
 上表列出最近五次集成运行（含演练）的最新尝试。任务成功仍可能包含允许失败的测试步骤。点击任务查看日志，在运行页面下载修复提案和失败日志。实际集成版本以 `dist` 锁文件为准。
 
