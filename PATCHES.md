@@ -1,6 +1,6 @@
 # OMP-X 补丁看板
 
-发行分支 `dist` [4d5a58e803](https://github.com/KamijoToma/ompx/commit/4d5a58e80374ff648516a14de10bce630d932e08) · [锁文件](https://github.com/KamijoToma/ompx/blob/4d5a58e80374ff648516a14de10bce630d932e08/ops/patches.lock.json) · 集成基线 [7ad50dc4aa](https://github.com/can1357/oh-my-pi/commit/7ad50dc4aad44c9448fd45a6c15fb8c510dd04b0) · 当前上游 [7ad50dc4aa](https://github.com/can1357/oh-my-pi/commit/7ad50dc4aad44c9448fd45a6c15fb8c510dd04b0) · 集成时的维护版本 [7c06baccd9](https://github.com/KamijoToma/ompx/commit/7c06baccd91f12e5964c1db05d735b2278586240)
+发行分支 `dist` [4d5a58e803](https://github.com/KamijoToma/ompx/commit/4d5a58e80374ff648516a14de10bce630d932e08) · [锁文件](https://github.com/KamijoToma/ompx/blob/4d5a58e80374ff648516a14de10bce630d932e08/ops/patches.lock.json) · 集成基线 [7ad50dc4aa](https://github.com/can1357/oh-my-pi/commit/7ad50dc4aad44c9448fd45a6c15fb8c510dd04b0) · 当前上游 [c293f2db4b](https://github.com/can1357/oh-my-pi/commit/c293f2db4b0db6c43b4285ad9a708580cc01a709) · 集成时的维护版本 [7c06baccd9](https://github.com/KamijoToma/ompx/commit/7c06baccd91f12e5964c1db05d735b2278586240)
 
 ## 补丁集成情况
 
@@ -18,9 +18,9 @@
 | 补丁 | 检测上游 | 检测补丁 | 判定 | 证据 | 登记的回归测试 |
 |---|---|---|---|---|---|
 | `distribution` | — | — | 未检测 | — | — |
-| `rex-fork` | [7ad50dc4aa](https://github.com/can1357/oh-my-pi/commit/7ad50dc4aad44c9448fd45a6c15fb8c510dd04b0) | [21f5fdee05](https://github.com/KamijoToma/ompx/commit/21f5fdee052f4169795d3d3150d2e0c8ccabc5a3) | 尚无吸收证据 | — | packages/coding-agent/test/terminal-launch.test.ts、packages/coding-agent/test/modes/controllers/fork-command.test.ts、packages/coding-agent/test/interactive-mode-fork-placement.test.ts |
-| `stream-recovery` | [7ad50dc4aa](https://github.com/can1357/oh-my-pi/commit/7ad50dc4aad44c9448fd45a6c15fb8c510dd04b0) | [8da09303dd](https://github.com/KamijoToma/ompx/commit/8da09303dda52c8ba3ee8386dd01f294e9bbabd5) | 尚无吸收证据 | — | packages/ai/test/error-id.test.ts、packages/ai/test/providers/openai-codex-error.test.ts、packages/coding-agent/test/turn-recovery-replay-unsafe.test.ts、packages/coding-agent/test/interactive-mode-loop-provider-error.test.ts |
-| `proxy-models` | [7ad50dc4aa](https://github.com/can1357/oh-my-pi/commit/7ad50dc4aad44c9448fd45a6c15fb8c510dd04b0) | [c7a749e5bf](https://github.com/KamijoToma/ompx/commit/c7a749e5bffa48a9aa068d8160009e0564474d56) | 尚无吸收证据 | — | packages/catalog/test/gateway-reference.test.ts、packages/coding-agent/test/model-discovery.test.ts |
+| `rex-fork` | [c293f2db4b](https://github.com/can1357/oh-my-pi/commit/c293f2db4b0db6c43b4285ad9a708580cc01a709) | [21f5fdee05](https://github.com/KamijoToma/ompx/commit/21f5fdee052f4169795d3d3150d2e0c8ccabc5a3) | 尚无吸收证据 | — | packages/coding-agent/test/terminal-launch.test.ts、packages/coding-agent/test/modes/controllers/fork-command.test.ts、packages/coding-agent/test/interactive-mode-fork-placement.test.ts |
+| `stream-recovery` | [c293f2db4b](https://github.com/can1357/oh-my-pi/commit/c293f2db4b0db6c43b4285ad9a708580cc01a709) | [8da09303dd](https://github.com/KamijoToma/ompx/commit/8da09303dda52c8ba3ee8386dd01f294e9bbabd5) | 尚无吸收证据 | — | packages/ai/test/error-id.test.ts、packages/ai/test/providers/openai-codex-error.test.ts、packages/coding-agent/test/turn-recovery-replay-unsafe.test.ts、packages/coding-agent/test/interactive-mode-loop-provider-error.test.ts |
+| `proxy-models` | [c293f2db4b](https://github.com/can1357/oh-my-pi/commit/c293f2db4b0db6c43b4285ad9a708580cc01a709) | [c7a749e5bf](https://github.com/KamijoToma/ompx/commit/c7a749e5bffa48a9aa068d8160009e0564474d56) | 尚无吸收证据 | — | packages/catalog/test/gateway-reference.test.ts、packages/coding-agent/test/model-discovery.test.ts |
 
 [吸收检测与验证记录](https://github.com/KamijoToma/ompx/actions/workflows/ompx-status.yml) · [评审跟进记录](https://github.com/KamijoToma/ompx/actions/workflows/ompx-follow.yml)
 
