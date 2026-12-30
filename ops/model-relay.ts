@@ -7,6 +7,8 @@ if (!key || base.protocol !== "https:" || base.username || base.password || base
 }
 base.pathname = `${base.pathname.replace(/\/$/, "")}/chat/completions`;
 let remaining = 160;
+let blockedUntil = 0;
+let throttles = 0;
 Bun.serve({
 	unix: socket,
 	maxRequestBodySize: 8 * 1024 * 1024,
@@ -19,6 +21,11 @@ Bun.serve({
 		if (body?.model !== model || !Array.isArray(body.messages) || --remaining < 0) {
 			return new Response(null, { status: 403 });
 		}
+		// The provider and the agent both retry. During cooldown, reject locally without
+		// forwarding any requests, even if a nested task switches its connection.
+		if (Date.now() < blockedUntil || throttles >= 2) {
+			return new Response("Model gateway in cooldown", { status: 429 });
+		}
 		const response = await fetch(base, {
 			method: "POST",
 			redirect: "error",
@@ -27,9 +34,17 @@ Bun.serve({
 			body: JSON.stringify(body),
 		});
 		if (!response.ok) {
+			if (response.status === 429) {
+				throttles++;
+				const retry = response.headers.get("retry-after") ?? "";
+				const delay = /^\d+$/.test(retry) ? Number(retry) * 1000 : Date.parse(retry) - Date.now();
+				blockedUntil = Date.now() + Math.max(60_000, delay || 0);
+			}
+			await response.body?.cancel();
 			process.stderr.write(`Gateway returned HTTP ${response.status}\n`);
 			return new Response("Gateway rejected request", { status: response.status });
 		}
+		throttles = 0;
 		return new Response(response.body, { headers: { "content-type": response.headers.get("content-type") ?? "text/event-stream" } });
 	},
 	error(error) {
