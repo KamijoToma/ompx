@@ -54,23 +54,17 @@ OMPX 默认将用户数据保存在 `~/.ompx` 或对应的 XDG 目录，兼容�
 
 保护 `maintenance`、`dist` 和 `main`，限制 `ompx-release`、`ompx-maintenance` 和 `ompx-publisher` 环境只允许 `dist` 部署。`ompx-publisher` 的 `OMPX_PUBLISH_SSH_KEY` 专供验证后的原子推送，以便同步官方工作流文件。轮换部署密钥时同步更新 `ops/sync.yml` 中的公钥指纹。仅在发布环境设置 `OMPX_RELEASE_PRIVATE_KEY`。完成签名和权限验证后设置仓库变量 `OMPX_NIGHTLY=enabled`。
 
-维护环境变量 `OMPX_MAGPIE_URL` 指向兼容 OpenAI 的 HTTPS `/v1` 地址，环境密钥 `OMPX_MAGPIE_KEY` 仅授权 Kimi K3.2 Flash 和 ZCode GLM-5.3-Flash。OMP CLI 在临时目录内禁用工具和会话，按顺序调用这两条路线。主路线超时、调用失败或返回空响应时才切换。遇到拒绝或内容校验失败则停止。手动运行及每周二、五的定时任务使用合成冲突检查两条路线。
+### 自主修复与验证
 
-遇到补丁冲突时，Bot 自动启动 OMP。模型可以按需查询上游源码、测试和调用位置，在 `source_paths` 或 `repair_paths` 登记的源码冲突块内提出修改。已登记的替换由模型核对，其他源码改动需要 GLM 独立审查。未登记的文件和受保护的路径停止自动集成。
+补丁冲突和构建失败由 OMP CLI 在独立的临时 Linux 容器中处理。Agent 可读取任意文件类型，使用原生搜索、编辑、Bash、本地 Git、语言服务和测试工具。容器不挂载宿主机 Docker 接口，没有外网或推送凭据。预装依赖由独立容器按锁文件获取，不执行安装脚本。
 
-`package.json` 冲突按字段处理。OMP 选择字段来源，控制器只允许下游保留品牌、链接与命令名，版本、依赖和脚本跟随上游。代理模型的 `rules.json` 由无密钥的独立任务从合并后的 KDL 重建，集成时核对输入，验证任务再次生成并比对结果。
+维护环境配置 HTTPS 地址 `OMPX_MAGPIE_URL` 和密钥 `OMPX_MAGPIE_KEY`。模型请求通过只允许当前模型的本地代理发送。每次冲突最多尝试三次，先由 Kimi K3.2 Flash 处理和纠错，再由 GLM-5.3-Flash 接管。每次使用干净副本，单次上限 30 分钟。模型可以在副本中自由操作，只有受版本控制的文件差异会被提取。工作流、测试和敏感文件受保护。源码修改另由 GLM 复核。
 
-模型不能运行任意命令、操作 Git 或读取发布凭据。独立 CI 构建并运行补丁测试，只有验证通过的候选才能提交。发布任务只允许 `main` 和 `dist` 快进，补丁重写要求原提交仍匹配并在同一事务中创建旧版快照。不接受删除分支或修改维护工作流的修复。
+包元数据必须保留上游版本、依赖及脚本，只有品牌字段归下游。模型目录按合并的 KDL 自动生成，核对输入和独立构建结果。审核和测试通过后，发布任务以原子事务更新分支并创建快照。可在 `source-repairs-*` 中检查冲突修复，`integration-*` 保存候选。
 
-在 Actions 的 `source-repairs-*` 工件中下载 `review-*.diff` 审查候选。`verified-*.diff` 仍须通过构建与测试。差异保留 14 天，模型拒绝或没有有效候选时不会生成差异。构建或测试失败时，可从 `integration-*` 工件下载完整候选，保留 7 天。
+独立构建失败时，Kimi 依据日志修复，GLM 可独立接管。每次复测在新运行器执行。通过的构建修复向相应补丁分支提交 PR，人工审核后在下一次同步中重新集成。未完成的自动集成会创建或更新同一条维护 Issue。手动勾选 `trial` 可演练故障，演练不推送、不提单。
 
-### 构建失败与修复 PR
-
-`patch/rex-fork`、`patch/stream-recovery`、`patch/proxy-models` 分别跟踪上游 [#21865](https://github.com/can1357/oh-my-pi/pull/21865)、[#22310](https://github.com/can1357/oh-my-pi/pull/22310)、[#17167](https://github.com/can1357/oh-my-pi/pull/17167) 中仍适用的改动。规则与测试清单见 `ops/patches.json`。
-
-候选构建或回归测试失败后，Bot 在独立任务中读取日志片段、相关源码和上一轮修改，最多修复两轮。每轮都在新运行器重建并复测。修复只能涉及同一补丁登记的源码，最多三个文件、累计差异 120 行。无法定位、模型拒绝、无法同时应用于补丁分支与候选、两轮仍失败时停止。`failure-*` 日志保留 7 天，`proposal-*` 诊断和差异保留 14 天。
-
-修复通过后，由 GitHub Actions 在本仓库从 `bot/repair/*` 向对应的 `patch/*` 创建 PR。维护者审查后建议使用 Squash and merge。下一次同步重新集成和测试。Bot 不批准、不合并 PR，构建失败产生的修复须经 PR 审核。手动运行日常集成并勾选 `trial` 可用 Rex 源码演练两轮编译修复，演练禁用提单与发布。
+`patch/rex-fork`、`patch/stream-recovery`、`patch/proxy-models` 分别跟踪上游 [#21865](https://github.com/can1357/oh-my-pi/pull/21865)、[#22310](https://github.com/can1357/oh-my-pi/pull/22310)、[#17167](https://github.com/can1357/oh-my-pi/pull/17167)。补丁意图和测试清单见 `ops/patches.json`。
 
 ### 发布
 
