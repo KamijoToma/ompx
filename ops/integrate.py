@@ -87,15 +87,14 @@ RULES = CATALOG.removesuffix('.json')
 BRAND = {'description', 'homepage', 'bugs', 'repository', 'bin'}
 
 
-def validate_manifest(text):
+def merged_manifest():
     base, upstream, downstream = [json.loads(git('show', f':{n}:{MANIFEST}')) for n in (1, 2, 3)]
     changed = {k for k in base.keys() | downstream.keys() if base.get(k) != downstream.get(k) or
                (k in base) != (k in downstream)}
     require(changed and changed <= BRAND and all(k in downstream and upstream.get(k) in (base.get(k), downstream[k])
             for k in changed), 'Unexpected manifest changes or competing edits')
     upstream.update({k: downstream[k] for k in changed})
-    require(json.loads(text) == upstream and upstream.get('bin') == {'ompx': 'src/cli.ts'},
-            'Keep only the downstream brand fields, preserve upstream scripts, dependencies and version')
+    require(upstream.get('bin') == {'ompx': 'src/cli.ts'}, 'Unexpected CLI mapping')
     return json.dumps(upstream, indent='\t', ensure_ascii=False) + '\n'
 
 
@@ -123,9 +122,6 @@ def verify_changes(files, conflicts, patch):
     for name, text in files.items():
         path = Path(name)
         require(path.resolve() == Path.cwd() / name and path.is_file(), 'Unsafe output path: ' + name)
-        if name == MANIFEST and name in conflicts and patch['id'] == 'distribution':
-            files[name] = validate_manifest(text)
-            continue
         if name.endswith('/CHANGELOG.md') and name in conflicts:
             before = path.read_text().splitlines()
             expected = {s.strip() for s in before if s.strip() and not s.startswith(('<<<<<<<', '=======', '>>>>>>>'))}
@@ -154,10 +150,26 @@ def repair(patch, out):
     if CATALOG in conflicts and patch['id'] == 'proxy-models':
         resolve_catalog()
         conflicts.remove(CATALOG)
+    if MANIFEST in conflicts and patch['id'] == 'distribution':
+        expected = merged_manifest()
+        if conflicts == [MANIFEST] and os.getenv('GITHUB_EVENT_NAME') == 'workflow_dispatch':
+            # Exercise the real conflict on manual runs. The exact merge is also the independent oracle.
+            task = dict(operation='manifest', patch=patch['id'], conflicts=conflicts.copy(), commit=rev('REBASE_HEAD'))
+            def compare(files):
+                require(json.loads(files[MANIFEST]) == json.loads(expected), 'Manifest disagrees with field ownership')
+                return files
+            try:
+                sandbox['repair'](task, compare, MODELS)
+                print('Native OMP manifest repair matched the independent field merge', flush=True)
+            except SystemExit:
+                print('::warning::Manifest rehearsal failed. Using verified deterministic merge.')
+        Path(MANIFEST).write_text(expected)
+        git('add', '--', MANIFEST)
+        conflicts.remove(MANIFEST)
+        print('Resolved manifest by field ownership', flush=True)
     if conflicts:
-        metadata = conflicts == [MANIFEST] and patch['id'] == 'distribution'
-        task = dict(operation='manifest' if metadata else 'rebase', patch=patch['id'], intent=patch['intent'],
-                    tests=[] if metadata else patch['tests'], conflicts=conflicts, commit=rev('REBASE_HEAD'), upstream=rev('HEAD'))
+        task = dict(operation='rebase', patch=patch['id'], intent=patch['intent'],
+                    tests=patch['tests'], conflicts=conflicts, commit=rev('REBASE_HEAD'), upstream=rev('HEAD'))
         files = sandbox['repair'](task, lambda proposed: verify_changes(proposed, conflicts, patch))
         for name, text in files.items():
             Path(name).write_text(text)

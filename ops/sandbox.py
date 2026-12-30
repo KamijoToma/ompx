@@ -55,7 +55,7 @@ def run_agent(work, control, model, task):
     # No runner variables, Docker socket, credentials or workflow command files are mounted.
     with relay(control, model), tempfile.TemporaryFile() as log:
         try:
-            result = subprocess.run(cmd, stdout=log, stderr=log, timeout=1800)
+            result = subprocess.run(cmd, stdout=log, stderr=log, timeout=360 if task['operation'] == 'manifest' else 1800)
         except subprocess.TimeoutExpired:
             subprocess.run(['docker', 'rm', '-f', name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             raise Rejected('Agent timeout') from None
