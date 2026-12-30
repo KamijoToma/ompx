@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Automatic retries now recognize mid-reply HTTP/2 disconnects, unexpected EOFs and WebSocket read failures across model providers.
+
 ## [19.9.0] - 2026-12-29
 
 ### Added
