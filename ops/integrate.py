@@ -155,8 +155,9 @@ def repair(patch, out):
         resolve_catalog()
         conflicts.remove(CATALOG)
     if conflicts:
-        task = dict(operation='rebase', patch=patch['id'], intent=patch['intent'], tests=patch['tests'],
-                    conflicts=conflicts, commit=rev('REBASE_HEAD'), upstream=rev('HEAD'))
+        metadata = conflicts == [MANIFEST] and patch['id'] == 'distribution'
+        task = dict(operation='manifest' if metadata else 'rebase', patch=patch['id'], intent=patch['intent'],
+                    tests=[] if metadata else patch['tests'], conflicts=conflicts, commit=rev('REBASE_HEAD'), upstream=rev('HEAD'))
         files = sandbox['repair'](task, lambda proposed: verify_changes(proposed, conflicts, patch))
         for name, text in files.items():
             Path(name).write_text(text)

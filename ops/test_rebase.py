@@ -69,6 +69,18 @@ class RepairPolicy(unittest.TestCase):
         with self.assertRaises(policy['sandbox']['Rejected']):
             collect(self.out, [])
 
+    def test_manifest_export_discards_collateral_edits(self):
+        name = policy['MANIFEST']
+        manifest = self.out / name
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text('{"version":"19.9.0"}')
+        (self.out / 'other.test.ts').write_text('throw Error()')
+        files = policy['sandbox']['collect'](self.out, [name], metadata_only=True)
+        self.assertEqual(files, {name: '{"version":"19.9.0"}'})
+        manifest.write_text('<<<<<<< HEAD\n{}\n=======\n{}\n>>>>>>> theirs\n')
+        with self.assertRaises(policy['sandbox']['Rejected']):
+            policy['sandbox']['collect'](self.out, [name], metadata_only=True)
+
     def test_manifest_preserves_upstream_code_and_rejects_untrusted_edits(self):
         git = policy['git']
         git('init', '-q')

@@ -61,26 +61,38 @@ def run_agent(work, control, model, task):
             raise Rejected('Agent timeout') from None
         log.seek(0)
         tools = set()
+        retries = 0
+        stop = 'unknown'
         for line in log:
             try:
                 event = json.loads(line)
             except (ValueError, UnicodeError):
                 continue
-            if isinstance(event, dict) and event.get('type') == 'tool_execution_start':
+            if not isinstance(event, dict):
+                continue
+            if event.get('type') == 'auto_retry_start':
+                retries += 1
+            if event.get('type') == 'message_end' and event.get('message', {}).get('role') == 'assistant':
+                reason = event['message'].get('stopReason')
+                if reason in ('stop', 'length', 'error', 'aborted', 'toolUse'):
+                    stop = reason
+            if event.get('type') == 'tool_execution_start':
                 tool = str(event.get('toolName', ''))
                 if re.fullmatch('[a-z_]{1,40}', tool):
                     tools.add(tool)
-        print(f'OMP {model} exit={result.returncode}, tools={sorted(tools)}', flush=True)
+        print(f'OMP {model} exit={result.returncode}, stop={stop}, retries={retries}, tools={sorted(tools)}', flush=True)
         check(result.returncode == 0, f'Agent process failed ({result.returncode})')
 
 
-def collect(work, required):
+def collect(work, required, *, metadata_only=False):
     # Git uses the trusted checkout's index/config. Never use the agent's .git directory.
     def paths(*args):
         output = subprocess.check_output(['git', '--work-tree=' + str(work), *args], stderr=subprocess.DEVNULL)
         return set(output.decode().split('\0')) - {''}
-    changed = paths('diff', '--no-ext-diff', '--no-textconv', '--name-only', '-z', '--') | set(required)
-    # Candidate patches may edit any tracked file. Untracked build outputs stay inside the sandbox.
+    changed = set(required)
+    # Metadata has an exact field-level contract. Never promote collateral edits from that workspace.
+    if not metadata_only:
+        changed |= paths('diff', '--no-ext-diff', '--no-textconv', '--name-only', '-z', '--')
     check(0 < len(changed) <= 32, 'No repair or too many changed files')
     files = {}
     for name in sorted(changed):
@@ -124,7 +136,7 @@ def attempt(task, model, validate):
                 if modules.is_dir() and (work / folder.relative_to(deps)).is_dir():
                     modules.rename(work / modules.relative_to(deps))
         run_agent(work, root / 'control', model, task)
-        return validate(collect(work, task.get('conflicts', [])))
+        return validate(collect(work, task.get('conflicts', []), metadata_only=task.get('operation') == 'manifest'))
 
 
 def repair(task, validate, models=None):
