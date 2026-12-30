@@ -135,6 +135,10 @@ describe("error-id classification", () => {
 		"Upstream response stream was interrupted",
 		"Upstream stream ended before terminal chunk",
 		"Client network socket disconnected before secure TLS connection was established",
+		"nku: connection lost mid-reply (http2: client connection lost)",
+		"another-gateway: connection lost mid-reply (unexpected EOF)",
+		"connection lost mid-reply (EOF)",
+		"gateway websocket: failed to get reader: received close frame: status=1012",
 		'Codex: connection lost mid-reply (codex websocket: failed to get reader: received close frame: status = StatusServiceRestart and reason = "")',
 		"codex websocket: failed to get reader: received close frame: status = StatusTryAgainLater",
 		"codex websocket: failed to get reader: received close frame: status=1012",
@@ -157,6 +161,7 @@ describe("error-id classification", () => {
 		"Codex: connection lost mid-reply (codex websocket: failed to get reader: received close frame: status = StatusPolicyViolation)",
 		"Codex: connection lost mid-reply (codex websocket: failed to get reader: received close frame: status = StatusNormalClosure)",
 		"ChatGPT: connection lost mid-reply (401 Unauthorized)",
+		"nku: connection lost mid-reply (http2: request cancelled)",
 	])("does not infer a retry from a normal, policy, or auth close: %s", errorMessage => {
 		expect(AIError.retriable(AIError.classifyMessage(message({ errorMessage })))).toBe(false);
 		expect(AIError.isProviderRetryableError(new Error(errorMessage))).toBe(false);

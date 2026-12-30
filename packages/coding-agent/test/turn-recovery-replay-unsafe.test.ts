@@ -280,6 +280,22 @@ describe("TurnRecovery replay-unsafe output classification", () => {
 		});
 	});
 
+	const http2Drop = "nku: connection lost mid-reply (http2: client connection lost)";
+	it("retries a thinking-only HTTP/2 disconnect without replaying an unresolved tool", async () => {
+		const failure = { errorId: 0, errorMessage: http2Drop };
+		const failed = msg([THINK], failure);
+		const host = createHost(model);
+		const starts: number[] = [];
+		host.emitSessionEvent = async event => {
+			if (event.type === "auto_retry_start") starts.push(event.attempt);
+		};
+		const recovery = new TurnRecovery(host);
+		expect(recovery.isRetryableError(msg([THINK, call()], failure))).toBe(false);
+		expect(recovery.isRetryableError(failed)).toBe(true);
+		expect(await recovery.handleRetryableError(failed)).toBe(true);
+		expect(starts).toEqual([1]);
+	});
+
 	it.each<[string, Block[], Partial<AssistantMessage>, boolean]>([
 		["partial visible text", [TEXT], {}, false],
 		["thinking only", [THINK], {}, true],
@@ -811,6 +827,7 @@ describe("TurnRecovery replay-unsafe output classification", () => {
 		"Stream closed with error code NGHTTP2_INTERNAL_ERROR",
 		"OpenAI responses stream closed before a terminal response event was received",
 		"The socket connection was closed unexpectedly before the response completed",
+		http2Drop,
 		codexDrop,
 		"Codex: connection lost mid-reply (unexpected EOF)",
 		"Codex websocket transport error: websocket closed (1013)",
