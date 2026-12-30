@@ -1,6 +1,6 @@
 # OMP-X 补丁看板
 
-发行分支 `dist` [fcbf546a0a](https://github.com/KamijoToma/ompx/commit/fcbf546a0a6362d3287e59103de2e551ee4bd218) · [锁文件](https://github.com/KamijoToma/ompx/blob/fcbf546a0a6362d3287e59103de2e551ee4bd218/ops/patches.lock.json) · 集成基线 [7ad50dc4aa](https://github.com/can1357/oh-my-pi/commit/7ad50dc4aad44c9448fd45a6c15fb8c510dd04b0) · 当前上游 [0e29f2ba75](https://github.com/can1357/oh-my-pi/commit/0e29f2ba758973d9b3bf8f7c7876f8d6711798a7) · 集成时的维护版本 [3e8d6391f7](https://github.com/KamijoToma/ompx/commit/3e8d6391f74575f68ca1939a5ef7df0462d40a97)
+发行分支 `dist` [9b67be28dd](https://github.com/KamijoToma/ompx/commit/9b67be28ddfb90b280188672f5fe592b25202363) · [锁文件](https://github.com/KamijoToma/ompx/blob/9b67be28ddfb90b280188672f5fe592b25202363/ops/patches.lock.json) · 集成基线 [7ad50dc4aa](https://github.com/can1357/oh-my-pi/commit/7ad50dc4aad44c9448fd45a6c15fb8c510dd04b0) · 当前上游 [0e29f2ba75](https://github.com/can1357/oh-my-pi/commit/0e29f2ba758973d9b3bf8f7c7876f8d6711798a7) · 集成时的维护版本 [ec79e46739](https://github.com/KamijoToma/ompx/commit/ec79e46739fedce63753a259e2b49a6182b69ade)
 
 ## 补丁集成情况
 
@@ -28,7 +28,7 @@
 
 | 启动时间（UTC） | 集成运行 | 工作流结果 | 修复尝试及后续操作 |
 |---|---|---|---|
-| 2026-12-30 02:44 | [#12 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/52665289155/attempts/1) | 运行中 | 暂无记录 |
+| 2026-12-30 02:44 | [#12 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/52665289155/attempts/1) | 失败 | 暂无记录 |
 | 2026-12-30 02:07 | [#11 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/52660222929/attempts/1) | 失败 | 暂无记录 |
 | 2026-12-30 01:21 | [#10 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/52653862498/attempts/1) | 失败 | 暂无记录 |
 | 2026-12-29 08:18 | [#9 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/52480353912/attempts/1) | 成功 | [发布 成功](https://github.com/KamijoToma/ompx/actions/runs/52480353912/job/162367643861) |
