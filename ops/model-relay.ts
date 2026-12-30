@@ -26,10 +26,15 @@ Bun.serve({
 			headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
 			body: JSON.stringify(body),
 		});
-		if (!response.ok) return new Response("Gateway rejected request", { status: response.status });
+		if (!response.ok) {
+			process.stderr.write(`Gateway returned HTTP ${response.status}\n`);
+			return new Response("Gateway rejected request", { status: response.status });
+		}
 		return new Response(response.body, { headers: { "content-type": response.headers.get("content-type") ?? "text/event-stream" } });
 	},
-	error() {
+	error(error) {
+		const code = error && typeof error === "object" && "code" in error ? String(error.code) : "UNKNOWN";
+		process.stderr.write(`Relay failure ${/^[A-Z_0-9]{1,32}$/.test(code) ? code : "UNKNOWN"}\n`);
 		return new Response("Model service unavailable", { status: 502 });
 	},
 });

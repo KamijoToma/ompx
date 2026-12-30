@@ -1,6 +1,6 @@
 {
   "upstream": "7ad50dc4aad44c9448fd45a6c15fb8c510dd04b0",
-  "maintenance": "ec79e46739fedce63753a259e2b49a6182b69ade",
+  "maintenance": "87f76855ecfa4c800e6bc6cac191f316fee0fb04",
   "patches": {
     "patch/distribution": "8fd53d1f53eecb60b55378132260ed2841be054d",
     "patch/rex-fork": "21f5fdee052f4169795d3d3150d2e0c8ccabc5a3",

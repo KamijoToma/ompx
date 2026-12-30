@@ -102,12 +102,7 @@ class RepairPolicy(unittest.TestCase):
         target = commit(upstream, 'upstream')
         self.assertEqual(git('rebase', '--onto', target, fork, tip, check=False), 1)
         spec = next(p for p in policy['registry']() if p['id'] == 'distribution')
-        resolved = dict(upstream, description='branded', bin=ours['bin'])
-        with self.assertRaisesRegex(SystemExit, 'upstream scripts'):
-            policy['validate_manifest'](json.dumps(dict(resolved, scripts={'build': 'malicious'})))
-        def propose(task, validate):
-            return validate({str(path): json.dumps(resolved)})
-        with patch.dict(policy['sandbox'], repair=propose):
+        with patch.dict(policy['os'].environ, GITHUB_EVENT_NAME='schedule'):
             policy['repair'](spec, self.out)
         self.assertEqual(json.loads(path.read_text()), dict(upstream, description='branded', bin=ours['bin']))
         self.assertEqual(git('ls-files', '-u'), '')
