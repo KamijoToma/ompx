@@ -19,7 +19,7 @@ def source(ref, path):
 
 
 def paths(patch):
-    return {p for p in patch.get('repair_paths', patch.get('source_paths', {}))
+    return {p for p in patch['repair_paths']
             if re.fullmatch(r'packages/[\w-]+/src/[\w/-]+\.tsx?', p)
             and not re.search(r'auth|token|secret|release|update|manifest|credential|permission|\.test\.', p, re.I)}
 
@@ -64,47 +64,49 @@ def excerpts(text, lines):
     return [dict(start=max(1, n - 24), text=''.join(rows[max(0, n - 25):n + 24])[:4500]) for n in anchors]
 
 
+def apply_diff(ref, diff):
+    git('switch', '--discard-changes', '--detach', ref)
+    git('apply', '--index', '--whitespace=error', '-', text=diff)
+    changed = git('diff', '--cached', '--name-only').splitlines()
+    require(changed and all(policy['source_allowed'](p) for p in changed), 'Protected repair path')
+    require(not git('diff', '--cached', '--summary'), 'Only regular file edits allowed')
+    return changed
+
+
 def diagnose(work, old, new, rounds):
     log = (work / 'failure.log').read_bytes()[-48000:].decode(errors='replace')
-    log = re.sub(r'\x1b\[[0-9;]*[a-zA-Z]', '', log)
     require(log.strip(), 'Empty failure log')
-    current = apply(rounds, old, new)[1] if rounds else {}
-    context = []
-    for patch in registry():
-        if rounds and patch['id'] != rounds[0]['patch']:
-            continue
-        for path in sorted(paths(patch)):
-            name = Path(path).name
-            matches = re.findall(re.escape(name) + r'(?::|\()(\d+)', log)
-            related = any(Path(test).name in log for test in patch['tests'])
-            if name not in log and not related and path not in current:
-                continue
-            text = current[path][0] if path in current else source(new['dist'], path)
-            lines = {int(n) for n in matches if n.isdecimal() and len(n) < 8}
-            if not lines:
-                diff = git('diff', '-U0', new['main'], new['patch/' + patch['id']], '--', path)
-                lines = {int(n) for n in re.findall(r'^@@ .*?\+(\d+)', diff, re.M)}
-            context.append(dict(patch=patch['id'], intent=patch['intent'], path=path, excerpts=excerpts(text, lines)))
-    context.sort(key=lambda c: (c['path'] not in log, Path(c['path']).name not in log, c['path'] not in current))
-    require(context, 'No matching registered source or test in the diagnostic')
-    if any(c['path'] in log for c in context):
-        context = [c for c in context if c['path'] in log]
-    payload = {'failure': log[:6000] + log[max(6000, len(log)-12000):], 'sources': context[:6], 'previous': rounds}
-    answer = policy['ask_omp']('build diagnostics', payload, 'diagnose.md')
-    require(len(answer) <= 16000, 'Oversized model response')
-    proposal = json.loads(answer)
-    require(isinstance(proposal.get('diagnosis'), str) and 0 < len(proposal['diagnosis']) <= 600, 'Missing diagnosis')
-    require(all(any(c['path'] == edit['path'] and c['patch'] == proposal['patch'] for c in context[:6])
-                for edit in proposal['edits']), 'Edits outside diagnostic evidence')
-    rounds.append(proposal)
-    branch, outputs = apply(rounds, old, new)
-    git('switch', '--detach', new['dist'])
-    materialize(outputs, 0)
+    current = rounds[-1]['diff'] if rounds else None
+    if current:
+        apply_diff(new['dist'], current)
+    else:
+        git('switch', '--detach', new['dist'])
+    specs = registry()
+    owners = {p['id']: set(git('diff', '--name-only', new['main'], new['patch/'+p['id']]).splitlines()) for p in specs}
+    task = dict(operation='build failure', failure=log, patches=[dict(id=p['id'], intent=p['intent'], tests=p['tests']) for p in specs],
+                previous_diff=current, owners={k: sorted(v) for k,v in owners.items()})
+
+    def validate(files):
+        matches = [p for p in specs if set(files) <= owners[p['id']]]
+        require(len(matches) == 1, 'Repair must belong to a single patch')
+        patch = matches[0]
+        require(not rounds or patch['id'] == rounds[0]['patch'], 'Repair changed patch owner')
+        return patch, policy['verify_changes'](files, [], patch)
+
+    patch, files = policy['sandbox']['repair'](task, validate,
+        models=policy['MODELS'] if not rounds else (policy['MODELS'][1],))
+    for name, text in files.items():
+        Path(name).write_text(text)
+    git('add', '--', *files)
+    git('diff', '--cached', '--check')
+    diff = subprocess.check_output(['git', 'diff', '--cached', '--no-ext-diff', 'HEAD'], text=True)
+    apply_diff(old['patch/' + patch['id']], diff)
+    rounds.append({'patch': patch['id'], 'diff': diff})
     result = work / 'proposal'
     result.mkdir()
     (result / 'rounds.json').write_text(json.dumps(rounds, indent=2) + '\n')
-    (result / 'candidate.diff').write_bytes(subprocess.check_output(['git', 'diff', '--cached']))
-    print(f'Prepared {branch}, round {len(rounds)}')
+    (result / 'candidate.diff').write_text(diff)
+    print(f"Prepared {patch['id']}, round {len(rounds)}")
 
 
 def submit(old, new, rounds):
@@ -112,8 +114,7 @@ def submit(old, new, rounds):
     branch, outputs = apply(rounds, old, new)
     for name, sha in old.items():
         require(policy['rev']('origin/' + name) == sha, f'Stale repair: {name}')
-    git('switch', '--detach', old[branch])
-    materialize(outputs, 1)
+    apply_diff(old[branch], rounds[-1]['diff'])
     head = f'bot/repair/{branch[6:]}/{old[branch][:12]}-{new["main"][:12]}'
     def gh(*args):
         return subprocess.check_output(['gh', 'pr', *args, '--repo', REPO], text=True).strip()
@@ -151,8 +152,6 @@ if __name__ == '__main__':
     if args.action == 'diagnose':
         diagnose(work, old, new, rounds)
     elif args.action == 'checkout':
-        _, outputs = apply(rounds, old, new)
-        git('switch', '--detach', new['dist'])
-        materialize(outputs, 0)
+        apply_diff(new['dist'], rounds[-1]['diff'])
     else:
         submit(old, new, rounds)

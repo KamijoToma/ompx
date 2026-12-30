@@ -42,7 +42,9 @@ jobs:
         with:
           name: proposal-${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.round }}
           path: ${{ runner.temp }}/repair
-      - run: |
+      - name: Audit candidate against the original policy before executing code
+        run: |
+          python3 -I ops/integrate.py audit "$RUNNER_TEMP/repair/candidate"
           if [[ '${{ inputs.round }}' != 0 ]]; then
             python3 -I ops/fix.py checkout "$RUNNER_TEMP/repair"
           else

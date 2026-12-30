@@ -47,7 +47,7 @@ jobs:
     needs: catalog
     if: github.repository == 'KamijoToma/ompx' && github.ref == 'refs/heads/dist'
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 120
     environment: ompx-maintenance
     permissions:
       contents: read
@@ -81,7 +81,8 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
         with:
           bun-version-file: .bun-version
-      - run: cd "$RUNNER_TEMP" && omp --version
+      - name: Build isolated OMP developer image
+        run: docker build --pull -t ompx-repair:local - < "$RUNNER_TEMP/policy/Agent.Dockerfile"
       - id: plan
         env:
           OMPX_MAGPIE_URL: ${{ vars.OMPX_MAGPIE_URL }}
@@ -97,15 +98,7 @@ jobs:
           path: ${{ runner.temp }}/candidate/repairs/*.diff
           if-no-files-found: ignore
           retention-days: 14
-      - name: Check both Magpie routes on dispatch and twice a week
-        continue-on-error: ${{ github.event_name == 'schedule' }}
-        env:
-          OMPX_MAGPIE_URL: ${{ vars.OMPX_MAGPIE_URL }}
-          OMPX_MAGPIE_KEY: ${{ secrets.OMPX_MAGPIE_KEY }}
-        run: |
-          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch || $(date -u +%u) =~ ^(1|4)$ ]]; then
-            python3 -I "$RUNNER_TEMP/policy/integrate.py" probe
-          fi
+
       - if: steps.plan.outputs.changed == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
@@ -128,7 +121,7 @@ jobs:
     if: needs.verify.outputs.failed == 'true'
     environment: ompx-maintenance
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 80
     permissions:
       contents: read
     env:
@@ -161,7 +154,9 @@ jobs:
           cd "$RUNNER_TEMP"
           npm install --prefix "$RUNNER_TEMP/runner" --ignore-scripts @oh-my-pi/pi-coding-agent@19.8.14
           echo "$RUNNER_TEMP/runner/node_modules/.bin" >> "$GITHUB_PATH"
-      - name: Diagnose without executing candidate code
+      - name: Build isolated OMP developer image
+        run: docker build --pull -t ompx-repair:local - < "$RUNNER_TEMP/policy/Agent.Dockerfile"
+      - name: Repair build in a disposable full-tool workspace
         env:
           OMPX_MAGPIE_URL: ${{ vars.OMPX_MAGPIE_URL }}
           OMPX_MAGPIE_KEY: ${{ secrets.OMPX_MAGPIE_KEY }}
@@ -186,7 +181,7 @@ jobs:
     if: needs.retry1.outputs.failed == 'true'
     environment: ompx-maintenance
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 45
     permissions:
       contents: read
     env:
@@ -269,3 +264,25 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run ompx-release.yml --ref dist -f operation=nightly
+  alert:
+    needs: [catalog, plan, verify, diagnose1, retry1, diagnose2, retry2, propose, publish]
+    if: ${{ !cancelled() && !inputs.trial && github.repository == 'KamijoToma/ompx' && github.ref == 'refs/heads/dist' && (failure() || needs.verify.outputs.failed == 'true') }}
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write
+      actions: read
+    steps:
+      - name: Record the first failed step without exposing logs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          title='OMPX 自动集成需要维护'
+          task=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" --jq '[.jobs[] | select(.conclusion=="failure" or any(.steps[]?; .conclusion=="failure"))][0].name // "verify / build"')
+          printf '自动集成未完成。请查看本次运行中首个失败步骤和保留的修复差异。\n\n运行记录：[GitHub Actions](%s/%s/actions/runs/%s)\n失败任务：%s\n基线：%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$task" "$GITHUB_SHA" > "$RUNNER_TEMP/incident"
+          number=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" --jq '[.[]|select(.title=="OMPX 自动集成需要维护" and .user.login=="github-actions[bot]" and (.pull_request|not))][0].number // empty')
+          if [[ -n $number ]]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$number" -F body=@"$RUNNER_TEMP/incident" --silent
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -F body=@"$RUNNER_TEMP/incident" --silent
+          fi

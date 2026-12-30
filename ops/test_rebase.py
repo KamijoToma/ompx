@@ -29,11 +29,45 @@ class RepairPolicy(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, error):
                 policy['publish'](self.out)
 
-    def test_context_never_runs_git_commands_or_reads_runner_files(self):
-        for action in [{'read': '/etc/passwd'}, {'read': 'packages/x/src/../../../secret.ts'},
-                       {'read': '.git/config'}, {'search': 'x; git push --delete origin main'}]:
-            with self.assertRaisesRegex(SystemExit, 'Invalid'):
-                policy['observe'](action)
+    def test_refuses_untrusted_workflow_test_and_script_changes(self):
+        for name in ['.github/workflows/publish.yml', 'ops/publish.py', 'packages/app/test/a.ts',
+                     'packages/app/src/auth.ts', 'packages/app/src/a.test.ts', 'scripts/build.sh']:
+            path = Path(name)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('original')
+            with self.assertRaisesRegex(SystemExit, 'Protected change'):
+                policy['verify_changes']({name: 'untrusted'}, [], {})
+
+    def test_failed_agent_and_rejected_output_reach_fresh_glm_checkout(self):
+        agent = policy['sandbox']
+        attempts = []
+        def step(task, model, validate):
+            attempts.append((model, len(task['previous_failures'])))
+            if len(attempts) == 1:
+                raise agent['Rejected']('Timeout')
+            if len(attempts) == 2:
+                raise SystemExit('Protected change')
+            return validate({'a.kdl': 'resolved'})
+        with patch.dict(agent['repair'].__globals__, attempt=step):
+            result = agent['repair']({}, lambda files: files['a.kdl'])
+        self.assertEqual(result, 'resolved')
+        kimi, glm = policy['MODELS']
+        self.assertEqual(attempts, [(kimi, 0), (kimi, 1), (glm, 2)])
+
+    def test_untrusted_git_config_is_ignored_and_links_rejected(self):
+        git = policy['git']
+        git('init', '-q')
+        Path('input.kdl').write_text('before')
+        git('add', 'input.kdl')
+        proposal = self.out / 'input.kdl'
+        proposal.write_text('after')
+        (self.out / '.git').write_text('gitdir: /nonexistent')
+        collect = policy['sandbox']['collect']
+        self.assertEqual(collect(self.out, []), {'input.kdl': 'after'})
+        proposal.unlink()
+        proposal.symlink_to(Path.cwd() / 'input.kdl')
+        with self.assertRaises(policy['sandbox']['Rejected']):
+            collect(self.out, [])
 
     def test_manifest_preserves_upstream_code_and_rejects_untrusted_edits(self):
         git = policy['git']
@@ -56,15 +90,12 @@ class RepairPolicy(unittest.TestCase):
         target = commit(upstream, 'upstream')
         self.assertEqual(git('rebase', '--onto', target, fork, tip, check=False), 1)
         spec = next(p for p in policy['registry']() if p['id'] == 'distribution')
-        owners = dict(version='upstream', description='downstream', bin='downstream', scripts='upstream')
-        before = path.read_bytes()
-        for action in [{'fields': dict(owners, scripts='downstream')}, {'fields': owners, 'run': 'git push --delete'},
-                       {'replacement': 'malicious'}]:
-            with patch.dict(controller, ask_omp=lambda *args: json.dumps(action)):
-                with self.assertRaisesRegex(SystemExit, 'ownership'):
-                    policy['repair'](spec, self.out)
-            self.assertEqual(path.read_bytes(), before)
-        with patch.dict(controller, ask_omp=lambda *args: json.dumps({'fields': owners})):
+        resolved = dict(upstream, description='branded', bin=ours['bin'])
+        with self.assertRaisesRegex(SystemExit, 'upstream scripts'):
+            policy['validate_manifest'](json.dumps(dict(resolved, scripts={'build': 'malicious'})))
+        def propose(task, validate):
+            return validate({str(path): json.dumps(resolved)})
+        with patch.dict(policy['sandbox'], repair=propose):
             policy['repair'](spec, self.out)
         self.assertEqual(json.loads(path.read_text()), dict(upstream, description='branded', bin=ours['bin']))
         self.assertEqual(git('ls-files', '-u'), '')

@@ -3,34 +3,7 @@
     "id": "distribution",
     "depends_on": [],
     "intent": "Keep ompx independent from omp. Preserve separate data, signed OMP-X updates and opt-in reporting.",
-    "auto_paths": ["packages/coding-agent/CHANGELOG.md", "packages/utils/CHANGELOG.md", "packages/natives/CHANGELOG.md"],
-    "source_paths": {
-      "packages/utils/src/dirs.ts": [
-        ["App name (e.g. \"omp\")", "App name (e.g. \"ompx\")"],
-        ["APP_NAME: string = \"omp\"", "APP_NAME: string = \"ompx\""],
-        ["https://omp.sh/", "https://github.com/KamijoToma/ompx"],
-        ["`omp/${VERSION}`", "`${APP_NAME}/${VERSION}`"],
-        ["PI_CODING_AGENT_DIR", "OMPX_CODING_AGENT_DIR"],
-        ["PI_CONFIG_DIR", "OMPX_CONFIG_DIR"],
-        ["~/.omp/", "~/.ompx/"],
-        ["\"omp-crash.log\"", "`${APP_NAME}-crash.log`"]
-      ],
-      "packages/utils/src/logger.ts": [
-        ["filenamePrefix: \"omp\"", "filenamePrefix: APP_NAME"],
-        ["/^omp\\.", "/^ompx\\."],
-        ["/^\\.omp\\.", "/^\\.ompx\\."],
-        ["{ getLogsDir, localDay }", "{ APP_NAME, getLogsDir, localDay }"]
-      ],
-      "packages/coding-agent/src/cli/profile-alias.ts": [
-        ["{ normalizeProfileName }", "{ APP_NAME, normalizeProfileName }"],
-        ["\"omp-profiles.fish\"", "`${APP_NAME}-profiles.fish`"],
-        ["--wraps omp ", "--wraps ${APP_NAME} "],
-        ["OMP profile ", "OMPX profile "]
-      ],
-      "packages/coding-agent/src/cli/config-cli.ts": [["| \"init-xdg\"", "| \"init-xdg\" | \"import-omp\""]],
-      "packages/coding-agent/src/cli/help-extra.ts": [["{ CONFIG_DIR_NAME }", "{ APP_NAME }"], ["omp --profile", "${APP_NAME} --profile"]],
-      "packages/coding-agent/src/cli/commands/init-xdg.ts": [["const APP_NAME = \"omp\";", "import { APP_NAME } from \"@oh-my-pi/pi-utils/dirs\";"]]
-    },
+    "repair_paths": ["packages/utils/src/dirs.ts", "packages/utils/src/logger.ts", "packages/coding-agent/src/cli/profile-alias.ts", "packages/coding-agent/src/cli/config-cli.ts", "packages/coding-agent/src/cli/help-extra.ts", "packages/coding-agent/src/cli/commands/init-xdg.ts"],
     "tests": [
       "packages/coding-agent/test/tools/report-tool-issue.test.ts",
       "packages/coding-agent/test/tools/report-tool-issue-consent.test.ts",
@@ -59,7 +32,6 @@
     "upstream_pr": 21865,
     "depends_on": [],
     "intent": "Launch /fork in Rex panes or tabs without interrupting the current session. Respect nested multiplexers, Tern precedence and argv boundaries.",
-    "auto_paths": [],
     "repair_paths": [
       "packages/coding-agent/src/subprocess/terminal-launch/rex.ts",
       "packages/coding-agent/src/subprocess/terminal-launch/providers.ts",
@@ -78,7 +50,6 @@
     "upstream_pr": 22310,
     "depends_on": [],
     "intent": "Recognize transient Codex mid-reply EOF, TLS frame failures and restart closes. Never replay unfinished tools or retry policy or authentication failures.",
-    "auto_paths": [],
     "repair_paths": ["packages/ai/src/error/flags.ts", "packages/coding-agent/src/session/turn-recovery.ts"],
     "tests": [
       "packages/ai/test/error-id.test.ts",
@@ -92,7 +63,6 @@
     "upstream_pr": 17167,
     "depends_on": [],
     "intent": "Recover reviewed logical model capabilities on proxy routes, preserving exact matches, opaque routes and provider-specific thinking behavior. Keep model policy in KDL.",
-    "auto_paths": [],
     "repair_paths": ["packages/catalog/src/identity/reference.ts"],
     "tests": ["packages/catalog/test/gateway-reference.test.ts", "packages/coding-agent/test/model-discovery.test.ts"]
   }
