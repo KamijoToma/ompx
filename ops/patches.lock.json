@@ -1,10 +1,10 @@
 {
-  "upstream": "0e29f2ba758973d9b3bf8f7c7876f8d6711798a7",
+  "upstream": "ec0a1a5227c62756f6826a15efecdb433c691478",
   "maintenance": "d967ae452f36d81a40238f4b12a8d7c59ac3d321",
   "patches": {
-    "patch/distribution": "66b20710060bfb0fa49d77ebbf6b788a3b251efd",
-    "patch/rex-fork": "72596a63688537b9f18fb3731f144561ed291ee9",
-    "patch/stream-recovery": "eba824760d8e8ad52f0647c9cf51ccbe09404122",
-    "patch/proxy-models": "f4a392bf9d3e417f5e8a1916de10de5dedba5ba6"
+    "patch/distribution": "2a2d2de0f1f4d47e79783d7006ac39556be5c5c9",
+    "patch/rex-fork": "e413cd41d9d4be39ec6835302f047c77b55a45a7",
+    "patch/stream-recovery": "33f847b694f82a69c1f88e16754d4c11d16ca20a",
+    "patch/proxy-models": "6f1fbcd96f4e57950f3cdf7c88aa1d785f93f784"
   }
 }
