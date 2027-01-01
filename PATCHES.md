@@ -31,7 +31,7 @@
 | 启动时间（UTC） | 集成运行 | 工作流结果 | 修复尝试及后续操作 |
 |---|---|---|---|
 | 2027-01-01 10:40 | [#21 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/53127005394/attempts/1) | 运行中 | 暂无记录 |
-| 2027-01-01 10:28 | [#20 · 第 3 次](https://github.com/KamijoToma/ompx/actions/runs/53125673734/attempts/3) | pending | 暂无记录 |
+| 2027-01-01 10:28 | [#20 · 第 3 次](https://github.com/KamijoToma/ompx/actions/runs/53125673734/attempts/3) | 已取消 | 暂无记录 |
 | 2027-01-01 01:25 | [#19 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/53068967893/attempts/1) | 失败 | 暂无记录 |
 | 2026-12-31 01:05 | [#18 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/52875743885/attempts/1) | 成功 | [发布 成功](https://github.com/KamijoToma/ompx/actions/runs/52875743885/job/163702380395) |
 | 2026-12-30 13:41 | [#17 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/52762059807/attempts/1) | 成功 | [发布 成功](https://github.com/KamijoToma/ompx/actions/runs/52762059807/job/163324242861) |
