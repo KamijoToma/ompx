@@ -49,11 +49,12 @@
     "id": "stream-recovery",
     "upstream_pr": 22310,
     "depends_on": [],
-    "intent": "Recognize transient Codex mid-reply EOF, TLS frame failures and restart closes. Never replay unfinished tools or retry policy or authentication failures.",
-    "repair_paths": ["packages/ai/src/error/flags.ts", "packages/coding-agent/src/session/turn-recovery.ts"],
+    "intent": "Recognize gateway HTTP/2 disconnects, EOF, TLS frame failures and restart closes across providers. Use upstream recovery without replaying unfinished tools. Respect explicit terminal Codex errors.",
+    "repair_paths": ["packages/ai/src/error/flags.ts", "packages/ai/src/providers/openai-codex-responses.ts", "packages/coding-agent/src/session/turn-recovery.ts"],
     "tests": [
       "packages/ai/test/error-id.test.ts",
       "packages/ai/test/providers/openai-codex-error.test.ts",
+      "packages/ai/test/gateway-stream-recovery.test.ts",
       "packages/coding-agent/test/turn-recovery-replay-unsafe.test.ts",
       "packages/coding-agent/test/interactive-mode-loop-provider-error.test.ts"
     ]
