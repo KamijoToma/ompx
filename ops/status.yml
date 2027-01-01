@@ -22,6 +22,7 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
+      attempt: ${{ github.run_attempt }}
       candidates: ${{ steps.scan.outputs.candidates }}
       maintenance: ${{ steps.scan.outputs.maintenance }}
     steps:
@@ -65,7 +66,7 @@ jobs:
       - &download
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
-          name: absorption-${{ github.run_id }}-${{ github.run_attempt }}
+          name: absorption-${{ github.run_id }}-${{ needs.scan.outputs.attempt }}
           path: ${{ runner.temp }}/plan
       - env:
           ID: ${{ matrix.id }}

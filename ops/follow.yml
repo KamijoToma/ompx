@@ -64,6 +64,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     outputs:
+      attempt: ${{ github.run_attempt }}
       edit: ${{ steps.decide.outputs.edit }}
       reply: ${{ steps.decide.outputs.reply }}
     steps:
@@ -112,7 +113,7 @@ jobs:
       - &response
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
-          name: discussion-${{ github.run_id }}-${{ github.run_attempt }}
+          name: discussion-${{ github.run_id }}-${{ needs.discuss.outputs.attempt }}
           path: ${{ runner.temp }}/discussion
       - id: prepare
         run: |
