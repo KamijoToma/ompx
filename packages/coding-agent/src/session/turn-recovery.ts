@@ -2500,7 +2500,7 @@ export class TurnRecovery {
 		}
 		return (
 			AIError.isStreamEnvelopeTruncationText(errorMessage) ||
-			AIError.isTransientStreamDropError(errorMessage) ||
+			AIError.isTransientStreamDropError(message.errorClassificationMessage ?? errorMessage) ||
 			HTTP2_STREAM_RESET_ERROR_RE.test(errorMessage) ||
 			AIError.PYTHON_HTTP2_STREAM_RESET_PATTERN.test(errorMessage) ||
 			AIError.PYTHON_HTTP_INCOMPLETE_CHUNK_PATTERN.test(errorMessage) ||
