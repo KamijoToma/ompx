@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Mid-reply HTTP/2 disconnects, EOFs and gateway WebSocket read failures now retry across providers. Codex respects explicit authentication, permission and quota failures even when the gateway suggests retrying.
+
 ## [19.9.1] - 2026-12-30
 
 ### Added

@@ -568,6 +568,30 @@ describe("TurnRecovery replay-unsafe output classification", () => {
 		}
 	});
 
+	const http2Drop = "nku: connection lost mid-reply (http2: client connection lost)";
+	const codexDrop =
+		"ChatGPT: connection lost mid-reply (codex websocket: failed to get reader: failed to read frame header: local error: tls: bad record MAC)";
+
+	it("starts a retry after a thinking-only HTTP/2 disconnect", async () => {
+		const failed = msg([THINK], { errorId: 0, errorMessage: http2Drop });
+		const host = createHost(model, { messages: [failed] });
+		const starts: number[] = [];
+		host.emitSessionEvent = async event => {
+			if (event.type === "auto_retry_start") starts.push(event.attempt);
+		};
+		const recovery = new TurnRecovery(host);
+		expect(recovery.isRetryableError(failed)).toBe(true);
+		expect(await recovery.handleRetryableError(failed)).toBe(true);
+		expect(starts).toEqual([1]);
+	});
+
+	it("continues committed text using the transport diagnosis behind a display error", () => {
+		const message = msg([TEXT], { errorMessage: "Gateway unavailable", errorClassificationMessage: http2Drop });
+		const { recovery, continues } = continuationHost(message);
+		expect(recovery.handleCommittedTextStreamStall(message)).toBe(true);
+		expect(continues).toEqual(["stream-stall-continue"]);
+	});
+
 	describe("resolved interrupted tool turns", () => {
 		const cursor = (errorMessage: string): Partial<AssistantMessage> => ({ provider: "cursor", errorMessage });
 		// Production persists the Transient flag that ProviderResponseError(kind: "incomplete-stream") attaches.
@@ -596,7 +620,7 @@ describe("TurnRecovery replay-unsafe output classification", () => {
 		];
 
 		it.each<Row>([
-			...PYTHON.flatMap((e): Row[] => [
+			...[...PYTHON, codexDrop, "Codex websocket transport error: websocket closed (1012)"].flatMap((e): Row[] => [
 				[`committed text: ${e}`, python(e), [TEXT], [], undefined],
 				[`completed tool: ${e}`, python(e), [call()], [real()], "stream-stall"],
 				[`unresolved tool: ${e}`, python(e), [call()], [], undefined],
@@ -676,12 +700,13 @@ describe("TurnRecovery replay-unsafe output classification", () => {
 			expect(withTail(message, tail).classifyResolvedInterruptedToolTurn(message)).toBe(expected);
 		});
 
-		it.each([...PYTHON, INTERNAL])("never replays %s", errorMessage => {
+		it.each([...PYTHON, codexDrop, http2Drop, INTERNAL])("never replays %s", errorMessage => {
 			const extra = errorMessage === INTERNAL ? cursor(INTERNAL) : python(errorMessage);
 			for (const [content, tail] of [
 				[[TEXT], []],
 				[[call("call-1", "bash", true)], [real()]],
 				[[call()], []],
+				[[THINK, call()], []],
 			] as [Block[], AgentMessage[]][]) {
 				const message = msg(content, extra);
 				expect(withTail(message, tail).isRetryableError(message)).toBe(false);
@@ -826,6 +851,16 @@ describe("TurnRecovery replay-unsafe output classification", () => {
 		expect(recovery.handleCommittedTextStreamStall(message)).toBe(true);
 		expect(continues).toEqual(["stream-stall-continue"]);
 	});
+
+	it.each([http2Drop, codexDrop, "Codex: connection lost mid-reply (unexpected EOF)", "websocket closed (1013)"])(
+		"continues a gateway drop without replaying committed text: %s",
+		errorMessage => {
+			const message = msg([TEXT], { errorId: 0, errorMessage });
+			const { recovery, continues } = continuationHost(message);
+			expect(recovery.handleCommittedTextStreamStall(message)).toBe(true);
+			expect(continues).toEqual(["stream-stall-continue"]);
+		},
+	);
 
 	it("continues a Codex turn the native lane dropped over omp's steer after committed text", () => {
 		const astra = bundled("openai-codex", "gpt-6-astra");
