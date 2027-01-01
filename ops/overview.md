@@ -52,6 +52,8 @@ OMPX 默认将用户数据保存在 `~/.ompx` 或对应的 XDG 目录，兼容�
 
 `dist` 只接收验证后的候选快照。每日北京时间 04:17 执行集成，失败时查看 Actions 日志，在对应补丁分支解决冲突，再手动运行 OMP-X daily integration。成功重写的旧补丁保留在 `snapshot/<dist SHA>/<id>`。不要直接修改 `dist` 中复制的维护文件。
 
+临时构建故障可以单独重跑失败的作业。下游会复用同一次工作流中生成的候选包和诊断结果。如果产物已经过期，或补丁分支已更新，请重新发起完整集成。
+
 保护 `maintenance`、`dist` 和 `main`，限制 `ompx-release`、`ompx-maintenance` 和 `ompx-publisher` 环境只允许 `dist` 部署。`ompx-publisher` 的 `OMPX_PUBLISH_SSH_KEY` 专供验证后的原子推送，以便同步官方工作流文件。轮换部署密钥时同步更新 `ops/sync.yml` 中的公钥指纹。仅在发布环境设置 `OMPX_RELEASE_PRIVATE_KEY`。完成签名和权限验证后设置仓库变量 `OMPX_NIGHTLY=enabled`。
 
 ### 自主修复与验证

@@ -2,11 +2,18 @@ name: OMP-X isolated candidate verification
 on:
   workflow_call:
     outputs:
+      attempt:
+        value: ${{ jobs.build.outputs.attempt }}
       failed:
         value: ${{ jobs.build.outputs.failed }}
       passed:
         value: ${{ jobs.build.outputs.passed }}
     inputs:
+      candidate_attempt:
+        type: string
+        required: true
+      proposal_attempt:
+        type: string
       round:
         type: number
         required: true
@@ -23,6 +30,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     outputs:
+      attempt: ${{ github.run_attempt }}
       failed: ${{ steps.test.outcome == 'failure' }}
       passed: ${{ steps.test.outcome == 'success' }}
     env:
@@ -35,12 +43,12 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
-          name: integration-${{ github.run_id }}-${{ github.run_attempt }}
+          name: integration-${{ github.run_id }}-${{ inputs.candidate_attempt }}
           path: ${{ runner.temp }}/repair/candidate
       - if: inputs.round > 0
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
-          name: proposal-${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.round }}
+          name: proposal-${{ github.run_id }}-${{ inputs.proposal_attempt }}-${{ inputs.round }}
           path: ${{ runner.temp }}/repair
       - name: Audit candidate against the original policy before executing code
         run: |
