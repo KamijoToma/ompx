@@ -28,11 +28,11 @@
 
 | 启动时间（UTC） | 集成运行 | 工作流结果 | 修复尝试及后续操作 |
 |---|---|---|---|
+| 2027-01-01 01:25 | [#19 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/53068967893/attempts/1) | 失败 | 暂无记录 |
 | 2026-12-31 01:05 | [#18 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/52875743885/attempts/1) | 成功 | [发布 成功](https://github.com/KamijoToma/ompx/actions/runs/52875743885/job/163702380395) |
 | 2026-12-30 13:41 | [#17 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/52762059807/attempts/1) | 成功 | [发布 成功](https://github.com/KamijoToma/ompx/actions/runs/52762059807/job/163324242861) |
 | 2026-12-30 04:25 | [#16 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/52678728601/attempts/1) | 成功 | [诊断 1 成功](https://github.com/KamijoToma/ompx/actions/runs/52678728601/job/163029003799) · [复测 1 成功](https://github.com/KamijoToma/ompx/actions/runs/52678728601/job/163030494096) |
 | 2026-12-30 03:55 | [#15 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/52674851611/attempts/1) | 失败 | [诊断 1 失败](https://github.com/KamijoToma/ompx/actions/runs/52674851611/job/163016338623) |
-| 2026-12-30 03:39 | [#14 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/52672663157/attempts/1) | 失败 | [诊断 1 失败](https://github.com/KamijoToma/ompx/actions/runs/52672663157/job/163009428617) |
 
 上表列出最近五次集成运行（含演练）的最新尝试。任务成功仍可能包含允许失败的测试步骤。点击任务查看日志，在运行页面下载修复提案和失败日志。实际集成版本以 `dist` 锁文件为准。
 
