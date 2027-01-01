@@ -1,6 +1,6 @@
 # OMP-X 补丁看板
 
-发行分支 `dist` [55afb9b18b](https://github.com/KamijoToma/ompx/commit/55afb9b18b8549469a4260eb103fa3ba043c4fb7) · [锁文件](https://github.com/KamijoToma/ompx/blob/55afb9b18b8549469a4260eb103fa3ba043c4fb7/ops/patches.lock.json) · 集成基线 [ec57302d13](https://github.com/can1357/oh-my-pi/commit/ec57302d1316dac599fd11610135eebd3095c6b1) · 当前上游 [ec57302d13](https://github.com/can1357/oh-my-pi/commit/ec57302d1316dac599fd11610135eebd3095c6b1) · 集成时的维护版本 [2373698c6e](https://github.com/KamijoToma/ompx/commit/2373698c6e3efd5861722e3db2b3c6d3f0659ead)
+发行分支 `dist` [84211cb783](https://github.com/KamijoToma/ompx/commit/84211cb7834a1e492232c0c61cdff1f293d4ecfb) · [锁文件](https://github.com/KamijoToma/ompx/blob/84211cb7834a1e492232c0c61cdff1f293d4ecfb/ops/patches.lock.json) · 集成基线 [ec57302d13](https://github.com/can1357/oh-my-pi/commit/ec57302d1316dac599fd11610135eebd3095c6b1) · 当前上游 [ec57302d13](https://github.com/can1357/oh-my-pi/commit/ec57302d1316dac599fd11610135eebd3095c6b1) · 集成时的维护版本 [bcbc5728f7](https://github.com/KamijoToma/ompx/commit/bcbc5728f7113c2cf13a8c012c58a86c0b311b44)
 
 ## 补丁集成情况
 
@@ -30,11 +30,11 @@
 
 | 启动时间（UTC） | 集成运行 | 工作流结果 | 修复尝试及后续操作 |
 |---|---|---|---|
+| 2027-01-01 12:54 | [#23 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/53141292818/attempts/1) | 运行中 | 暂无记录 |
+| 2027-01-01 12:24 | [#22 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/53138059075/attempts/1) | 成功 | [发布 成功](https://github.com/KamijoToma/ompx/actions/runs/53138059075/job/164558684343) |
 | 2027-01-01 10:40 | [#21 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/53127005394/attempts/1) | 成功 | [发布 成功](https://github.com/KamijoToma/ompx/actions/runs/53127005394/job/164523913005) |
 | 2027-01-01 10:28 | [#20 · 第 3 次](https://github.com/KamijoToma/ompx/actions/runs/53125673734/attempts/3) | 已取消 | 暂无记录 |
 | 2027-01-01 01:25 | [#19 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/53068967893/attempts/1) | 失败 | 暂无记录 |
-| 2026-12-31 01:05 | [#18 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/52875743885/attempts/1) | 成功 | [发布 成功](https://github.com/KamijoToma/ompx/actions/runs/52875743885/job/163702380395) |
-| 2026-12-30 13:41 | [#17 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/52762059807/attempts/1) | 成功 | [发布 成功](https://github.com/KamijoToma/ompx/actions/runs/52762059807/job/163324242861) |
 
 上表列出最近五次集成运行（含演练）的最新尝试。任务成功仍可能包含允许失败的测试步骤。点击任务查看日志，在运行页面下载修复提案和失败日志。实际集成版本以 `dist` 锁文件为准。
 
