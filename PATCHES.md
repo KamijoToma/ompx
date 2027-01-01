@@ -22,7 +22,7 @@
 | `rex-fork` | [ec57302d13](https://github.com/can1357/oh-my-pi/commit/ec57302d1316dac599fd11610135eebd3095c6b1) | [e413cd41d9](https://github.com/KamijoToma/ompx/commit/e413cd41d9d4be39ec6835302f047c77b55a45a7) | 尚无吸收证据 | — | packages/coding-agent/test/terminal-launch.test.ts、packages/coding-agent/test/modes/controllers/fork-command.test.ts、packages/coding-agent/test/interactive-mode-fork-placement.test.ts |
 | `stream-recovery` | [ec57302d13](https://github.com/can1357/oh-my-pi/commit/ec57302d1316dac599fd11610135eebd3095c6b1) | [e9b37570c7](https://github.com/KamijoToma/ompx/commit/e9b37570c7f61c526107a47dd839a528173c3675) | 尚无吸收证据 | — | packages/ai/test/error-id.test.ts、packages/ai/test/providers/openai-codex-error.test.ts、packages/ai/test/gateway-stream-recovery.test.ts、packages/coding-agent/test/turn-recovery-replay-unsafe.test.ts、packages/coding-agent/test/interactive-mode-loop-provider-error.test.ts |
 | `proxy-models` | [ec57302d13](https://github.com/can1357/oh-my-pi/commit/ec57302d1316dac599fd11610135eebd3095c6b1) | [6f1fbcd96f](https://github.com/KamijoToma/ompx/commit/6f1fbcd96f4e57950f3cdf7c88aa1d785f93f784) | 尚无吸收证据 | — | packages/catalog/test/gateway-reference.test.ts、packages/coding-agent/test/model-discovery.test.ts |
-| `layerfs` | — | — | 未检测 | — | — |
+| `layerfs` | [ec57302d13](https://github.com/can1357/oh-my-pi/commit/ec57302d1316dac599fd11610135eebd3095c6b1) | [6b7b396015](https://github.com/KamijoToma/ompx/commit/6b7b396015a253f72f1c48f3ac47d247b8fb9efa) | 尚无吸收证据 | — | packages/coding-agent/test/task/layerfs.test.ts |
 
 [吸收检测与验证记录](https://github.com/KamijoToma/ompx/actions/workflows/ompx-status.yml) · [评审跟进记录](https://github.com/KamijoToma/ompx/actions/workflows/ompx-follow.yml)
 
@@ -30,8 +30,8 @@
 
 | 启动时间（UTC） | 集成运行 | 工作流结果 | 修复尝试及后续操作 |
 |---|---|---|---|
-| 2027-01-01 10:40 | [#21 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/53127005394/attempts/1) | pending | 暂无记录 |
-| 2027-01-01 10:28 | [#20 · 第 2 次](https://github.com/KamijoToma/ompx/actions/runs/53125673734/attempts/2) | 运行中 | 暂无记录 |
+| 2027-01-01 10:40 | [#21 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/53127005394/attempts/1) | 运行中 | 暂无记录 |
+| 2027-01-01 10:28 | [#20 · 第 3 次](https://github.com/KamijoToma/ompx/actions/runs/53125673734/attempts/3) | pending | 暂无记录 |
 | 2027-01-01 01:25 | [#19 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/53068967893/attempts/1) | 失败 | 暂无记录 |
 | 2026-12-31 01:05 | [#18 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/52875743885/attempts/1) | 成功 | [发布 成功](https://github.com/KamijoToma/ompx/actions/runs/52875743885/job/163702380395) |
 | 2026-12-30 13:41 | [#17 · 第 1 次](https://github.com/KamijoToma/ompx/actions/runs/52762059807/attempts/1) | 成功 | [发布 成功](https://github.com/KamijoToma/ompx/actions/runs/52762059807/job/163324242861) |
