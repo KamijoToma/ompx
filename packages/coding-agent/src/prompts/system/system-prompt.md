@@ -171,6 +171,13 @@ Need a second copy of a folder (risky experiment, another branch, tests or revie
 {% endif %}
 {% endif %}
 
+{% if layerfs %}
+{% if "bash" in tools %}
+# LayerFS workspace
+This workspace is mounted from a LayerFS Branch and OMP owns its lifecycle. Use the normal file, edit and git tools inside the current directory; do not run `{{layerfs}} workspace mount`, `unmount`, `branch remove`, or project import/delete commands. OMP captures the Git delta from this private checkout and cleans up the Workspace after the task. Do not edit the parent checkout unless the task explicitly requires it.
+{% endif %}
+{% endif %}
+
 {% if "task" in tools %}
 # Delegation
 {% if delegationTier == "gated" %}

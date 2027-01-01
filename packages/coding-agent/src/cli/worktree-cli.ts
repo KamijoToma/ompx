@@ -192,6 +192,8 @@ function formatEntryDetail(entry: ManagedWorktree): string {
 		parts.push(`${repo} · ${branch}`);
 	} else if (entry.kind === "ovnfs") {
 		parts.push(`ovnfs · ${entry.parentRepo ?? "unknown source"}${entry.branch ? ` · ${entry.branch}` : ""}`);
+	} else if (entry.kind === "layerfs") {
+		parts.push(`layerfs · ${entry.parentRepo ?? "unknown source"}${entry.branch ? ` · ${entry.branch}` : ""}`);
 	} else if (entry.kind === "task-isolation") {
 		parts.push("task-isolation sandbox");
 	} else if (entry.kind === "empty") {
