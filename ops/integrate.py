@@ -300,13 +300,19 @@ def plan(prefix, upstream, out, trial=False):
         print('Already integrated')
         return
     new['dist'] = git('commit-tree', tree, '-p', old['dist'], '-m', 'Integrate OMP-X on ' + base[:12])
+    write_candidate(out, old, new, trial)
+
+
+def write_candidate(out, old, new, trial):
     refs = []
     for branch, sha in new.items():
         if sha != old[branch]:
             refs.append('refs/ompx/' + branch)
             git('update-ref', refs[-1], sha)
     out.mkdir(exist_ok=True, parents=True)
-    git('bundle', 'create', str(out / 'candidate.bundle'), *refs, '--not', *old.values())
+    # An existing patch can already descend from new main. Excluding its history
+    # would omit refs/ompx/main even though the mirror still needs to advance.
+    git('bundle', 'create', str(out / 'candidate.bundle'), *refs, '--not', old['main'], old['dist'])
     (out / 'plan.json').write_text(json.dumps({'old': old, 'new': new, 'trial': trial}, indent=2) + '\n')
 
 

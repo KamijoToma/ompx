@@ -19,6 +19,25 @@ class RepairPolicy(unittest.TestCase):
         self.out = Path(tmp.name) / 'candidate'
         self.out.mkdir()
 
+    def test_bundle_advances_mirror_when_patch_already_contains_new_main(self):
+        git = policy['git']
+        git('init', '-q')
+        git('config', 'user.name', 'Policy test')
+        git('config', 'user.email', 'test@example.invalid')
+        tree = git('mktree', text='')
+        base = git('commit-tree', tree, '-m', 'mirror')
+        upstream = git('commit-tree', tree, '-p', base, '-m', 'upstream')
+        tip = git('commit-tree', tree, '-p', upstream, '-m', 'refreshed patch')
+        dist = git('commit-tree', tree, '-p', base, '-m', 'candidate')
+        patches = {'patch/' + p['id']: tip for p in policy['registry']()}
+        old = dict(patches, main=base, dist=base, maintenance=base)
+        new = dict(patches, main=upstream, dist=dist)
+        policy['write_candidate'](self.out, old, new, False)
+        for branch in ('main', 'dist'):
+            git('update-ref', '-d', 'refs/ompx/' + branch)
+        self.assertEqual(policy['load'](self.out), (old, new))
+        self.assertEqual(policy['rev']('refs/ompx/main'), upstream)
+
     def test_ref_injection_and_deletion(self):
         refs = {'main', 'dist'} | {'patch/' + p['id'] for p in policy['registry']()}
         tips = dict.fromkeys(refs, 'a' * 40)
