@@ -207,6 +207,9 @@ fn is_private(repo: &GitRepo) -> bool {
 	if repo.config_has_local("ovnfs.checkout").unwrap_or(false) {
 		return true;
 	}
+	if repo.config_has_local("layerfs.workspace").unwrap_or(false) {
+		return true;
+	}
 	let info = repo.info();
 	if repo.is_linked_worktree() {
 		return matches!(repo.is_common_repo_bare(), Ok(false));
@@ -2155,6 +2158,18 @@ mod tests {
 		assert!(output.contains("saved your uncommitted changes as"), "{output}");
 		assert_eq!(read(&repo), "tracked\n");
 		assert_eq!(git(&repo, &["show", &format!("{DISCARDED_REF}:tracked.txt")]), "mine\n");
+	}
+
+	#[cfg(unix)]
+	#[tokio::test(flavor = "multi_thread")]
+	async fn layerfs_checkout_marker_makes_the_mount_private() {
+		let (_temp, repo) = fixture();
+		git(&repo, &["config", "--local", "layerfs.workspace", "true"]);
+		std::fs::write(repo.join("tracked.txt"), "layerfs edit\n").expect("edit");
+
+		let (code, output) = guarded(&repo, "git checkout HEAD -- .").await;
+		assert_eq!(code, Some(0), "{output}");
+		assert_eq!(read(&repo), "tracked\n");
 	}
 
 	/// A submodule is as shared as the checkout it lives in, and a command

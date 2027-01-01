@@ -280,22 +280,6 @@ describe("TurnRecovery replay-unsafe output classification", () => {
 		});
 	});
 
-	const http2Drop = "nku: connection lost mid-reply (http2: client connection lost)";
-	it("retries a thinking-only HTTP/2 disconnect without replaying an unresolved tool", async () => {
-		const failure = { errorId: 0, errorMessage: http2Drop };
-		const failed = msg([THINK], failure);
-		const host = createHost(model);
-		const starts: number[] = [];
-		host.emitSessionEvent = async event => {
-			if (event.type === "auto_retry_start") starts.push(event.attempt);
-		};
-		const recovery = new TurnRecovery(host);
-		expect(recovery.isRetryableError(msg([THINK, call()], failure))).toBe(false);
-		expect(recovery.isRetryableError(failed)).toBe(true);
-		expect(await recovery.handleRetryableError(failed)).toBe(true);
-		expect(starts).toEqual([1]);
-	});
-
 	it.each<[string, Block[], Partial<AssistantMessage>, boolean]>([
 		["partial visible text", [TEXT], {}, false],
 		["thinking only", [THINK], {}, true],
@@ -584,8 +568,30 @@ describe("TurnRecovery replay-unsafe output classification", () => {
 		}
 	});
 
+	const http2Drop = "nku: connection lost mid-reply (http2: client connection lost)";
 	const codexDrop =
 		"ChatGPT: connection lost mid-reply (codex websocket: failed to get reader: failed to read frame header: local error: tls: bad record MAC)";
+
+	it("starts a retry after a thinking-only HTTP/2 disconnect", async () => {
+		const failed = msg([THINK], { errorId: 0, errorMessage: http2Drop });
+		const host = createHost(model, { messages: [failed] });
+		const starts: number[] = [];
+		host.emitSessionEvent = async event => {
+			if (event.type === "auto_retry_start") starts.push(event.attempt);
+		};
+		const recovery = new TurnRecovery(host);
+		expect(recovery.isRetryableError(failed)).toBe(true);
+		expect(await recovery.handleRetryableError(failed)).toBe(true);
+		expect(starts).toEqual([1]);
+	});
+
+	it("continues committed text using the transport diagnosis behind a display error", () => {
+		const message = msg([TEXT], { errorMessage: "Gateway unavailable", errorClassificationMessage: http2Drop });
+		const { recovery, continues } = continuationHost(message);
+		expect(recovery.handleCommittedTextStreamStall(message)).toBe(true);
+		expect(continues).toEqual(["stream-stall-continue"]);
+	});
+
 	describe("resolved interrupted tool turns", () => {
 		const cursor = (errorMessage: string): Partial<AssistantMessage> => ({ provider: "cursor", errorMessage });
 		// Production persists the Transient flag that ProviderResponseError(kind: "incomplete-stream") attaches.
@@ -675,6 +681,13 @@ describe("TurnRecovery replay-unsafe output classification", () => {
 				"Cursor stream ended before turnEnded",
 			].map((e): Row => [`premature close: ${e}`, gateway(e), [call()], [synthetic()], "stream-stall"]),
 			[
+				"WebSocket dropped after text and an unexecuted call",
+				gateway("websocket closed (1006)"),
+				[TEXT, call()],
+				[synthetic()],
+				"stream-stall",
+			],
+			[
 				"premature close without a result",
 				gateway("OpenAI completions stream closed before a finish_reason was received"),
 				[call()],
@@ -687,12 +700,13 @@ describe("TurnRecovery replay-unsafe output classification", () => {
 			expect(withTail(message, tail).classifyResolvedInterruptedToolTurn(message)).toBe(expected);
 		});
 
-		it.each([...PYTHON, codexDrop, INTERNAL])("never replays %s", errorMessage => {
+		it.each([...PYTHON, codexDrop, http2Drop, INTERNAL])("never replays %s", errorMessage => {
 			const extra = errorMessage === INTERNAL ? cursor(INTERNAL) : python(errorMessage);
 			for (const [content, tail] of [
 				[[TEXT], []],
 				[[call("call-1", "bash", true)], [real()]],
 				[[call()], []],
+				[[THINK, call()], []],
 			] as [Block[], AgentMessage[]][]) {
 				const message = msg(content, extra);
 				expect(withTail(message, tail).isRetryableError(message)).toBe(false);
@@ -827,10 +841,8 @@ describe("TurnRecovery replay-unsafe output classification", () => {
 		"Stream closed with error code NGHTTP2_INTERNAL_ERROR",
 		"OpenAI responses stream closed before a terminal response event was received",
 		"The socket connection was closed unexpectedly before the response completed",
-		http2Drop,
-		codexDrop,
-		"Codex: connection lost mid-reply (unexpected EOF)",
-		"Codex websocket transport error: websocket closed (1013)",
+		"websocket closed (1006)",
+		"tunnel response was cut short",
 		// A proxy that cuts the upstream stream substitutes an in-band error frame for the missing terminal event.
 		"Anthropic stream envelope error: error frame received before message_stop (type=server_error code=upstream_stream_truncated): [upstream stream truncated (no completion event; 0 text chars)]",
 	])("resumes committed text after %s", errorMessage => {
@@ -839,6 +851,16 @@ describe("TurnRecovery replay-unsafe output classification", () => {
 		expect(recovery.handleCommittedTextStreamStall(message)).toBe(true);
 		expect(continues).toEqual(["stream-stall-continue"]);
 	});
+
+	it.each([http2Drop, codexDrop, "Codex: connection lost mid-reply (unexpected EOF)", "websocket closed (1013)"])(
+		"continues a gateway drop without replaying committed text: %s",
+		errorMessage => {
+			const message = msg([TEXT], { errorId: 0, errorMessage });
+			const { recovery, continues } = continuationHost(message);
+			expect(recovery.handleCommittedTextStreamStall(message)).toBe(true);
+			expect(continues).toEqual(["stream-stall-continue"]);
+		},
+	);
 
 	it("continues a Codex turn the native lane dropped over omp's steer after committed text", () => {
 		const astra = bundled("openai-codex", "gpt-6-astra");
@@ -863,6 +885,8 @@ describe("TurnRecovery replay-unsafe output classification", () => {
 			[stalledTextTurn([{ type: "text", text: "Reading it now" }, call()]), "committed"],
 			[stalledTextTurn([THINK]), "committed"],
 			[stalledTextTurn(undefined, "500 Internal Server Error"), "committed"],
+			// omp closed this socket itself.
+			[stalledTextTurn(undefined, "websocket closed (released)"), "committed"],
 		];
 		for (const [message, textOutput] of cases) {
 			const { recovery, messages, continues } = continuationHost(message, { textOutput });

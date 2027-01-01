@@ -5,6 +5,20 @@
 ### Changed
 
 - `/btw` and mid-turn asides now show the model's thinking in the usual thinking color, following your thinking display settings. It is not kept in the saved `/btw` history.
+- Main and each subagent can now answer their own `/btw` at the same time; switching between them no longer blocks or stops a running answer
+- With `steeringTarget: aside`, messages to a focused, working subagent are now answered as asides too, and steer that subagent only when it must act; press `Enter` twice quickly to steer it directly
+- Mid-turn asides left undecided when the agent is stopped now stay in the transcript marked "Not sent" instead of being put back in the editor in front of your draft
+- The inline `^` model selector shows the thinking levels of the highlighted model as soon as it opens; `Shift+←/→` steps them ([#23744](https://github.com/can1357/oh-my-pi/pull/23744) by [@Unravl](https://github.com/Unravl))
+### Added
+
+- Add experimental `isolation.backend: layerfs` support for isolated subagents and `/wt` sessions on LayerFS Branch-backed host mounts, including OMP-managed mount lifecycle, Git delta capture, cleanup, recovery and `omp worktree list/clear` records.
+- ACP clients receive automatic session titles and live title changes, and can rename sessions with `session/set_title` ([#23021](https://github.com/can1357/oh-my-pi/pull/23021) by [@Phoenix-](https://github.com/Phoenix-))
+
+### Fixed
+
+- A dropped omp pass connection (`websocket closed (1006)`) no longer stops the turn with "Request failed": omp reconnects and carries on, also when the reply had already started, and mentions it only if the connection keeps dropping.
+- In Tern, a failed request that omp is retrying no longer shows a "Request failed" card while the retry is pending.
+- Print mode no longer starts a background summary after its final answer only to discard it on exit ([#25249](https://github.com/can1357/oh-my-pi/pull/25249) by [@ryanskidmore](https://github.com/ryanskidmore)).
 
 ## [19.9.1] - 2026-12-30
 
@@ -104,6 +118,7 @@
 - Killing an `&` job or a subagent now tells the agent once how it ended, with its last output, instead of also listing it as running or completed and sending a completion notice later ([#24422](https://github.com/can1357/oh-my-pi/pull/24422) by [@will-bogusz](https://github.com/will-bogusz))
 - SnapCompact keeps background job results and matching output lines from jobs and services in archived history ([#23394](https://github.com/can1357/oh-my-pi/pull/23394) by [@will-bogusz](https://github.com/will-bogusz))
 - `grep` and `ast_grep` now head matches from web pages with the page's URL instead of a cache file name, and no longer lose matches when two jq filters (`?q=`) read one JSON URL ([#24404](https://github.com/can1357/oh-my-pi/pull/24404) by [@will-bogusz](https://github.com/will-bogusz))
+ - `grep` and `ast_grep` now head matches from web pages with the page's URL instead of a cache file name, and no longer lose matches when two jq filters (`?q=`) read one JSON URL ([#24404](https://github.com/can1357/oh-my-pi/pull/24404) by [@will-bogusz](https://github.com/will-bogusz))
 
 ## [19.9.0] - 2026-12-29
 
@@ -140,6 +155,7 @@
 
 ### Fixed
 
+- Tern shows screenshots from tools and eval cells at full quality instead of the smaller, recompressed copy sent to the model.
 - Provider-discovered models stay available in `/model` and `^` mentions during sign-in token rotation or account switches, until a fresh model list is fetched.
 - The `perl` builtin now preserves regex match variables after matching `if` and `unless` conditions and restores them after postfix `for` loops. It also fixes `Getopt::Long` array and hash options passed via scalar references and supports `Exporter` tag helpers used by modules such as `Text::Balanced`.
 - The `perl` builtin uses system Perl for programs that call `fork` or load `threads` or `B`. If system Perl cannot be used, `fork` raises an error instead of returning `undef`.
@@ -157,7 +173,6 @@
 ## [19.8.16] - 2026-12-29
 
 - OMPX follows Nightly by default and keeps channel changes separate from shared OMP settings. Unavailable Stable releases now show how to use Nightly.
-- Codex can continue a partial reply after a WebSocket restart without repeating completed tools.
 - An aside or `/btw` follow-up no longer loses the earlier questions and answers of its side conversation after one of them fails or is stopped, or after a restart.
 - omp no longer starts another background daemon while the last one it started is still hanging, which could pile up thousands of processes; the error names the hung process ([#24061](https://github.com/can1357/oh-my-pi/issues/24061))
 - `/compact spotlight` asks for Spotlight access again after a refusal, instead of failing for up to six hours after you get access ([#24537](https://github.com/can1357/oh-my-pi/issues/24537))

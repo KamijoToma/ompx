@@ -49,11 +49,12 @@
     "id": "stream-recovery",
     "upstream_pr": 22310,
     "depends_on": [],
-    "intent": "Recognize transient Codex mid-reply EOF, TLS frame failures and restart closes. Never replay unfinished tools or retry policy or authentication failures.",
-    "repair_paths": ["packages/ai/src/error/flags.ts", "packages/coding-agent/src/session/turn-recovery.ts"],
+    "intent": "Recognize gateway HTTP/2 disconnects, EOF, TLS frame failures and restart closes across providers. Use upstream recovery without replaying unfinished tools. Respect explicit terminal Codex errors.",
+    "repair_paths": ["packages/ai/src/error/flags.ts", "packages/ai/src/providers/openai-codex-responses.ts", "packages/coding-agent/src/session/turn-recovery.ts"],
     "tests": [
       "packages/ai/test/error-id.test.ts",
       "packages/ai/test/providers/openai-codex-error.test.ts",
+      "packages/ai/test/gateway-stream-recovery.test.ts",
       "packages/coding-agent/test/turn-recovery-replay-unsafe.test.ts",
       "packages/coding-agent/test/interactive-mode-loop-provider-error.test.ts"
     ]
@@ -65,5 +66,30 @@
     "intent": "Recover reviewed logical model capabilities on proxy routes, preserving exact matches, opaque routes and provider-specific thinking behavior. Keep model policy in KDL.",
     "repair_paths": ["packages/catalog/src/identity/reference.ts"],
     "tests": ["packages/catalog/test/gateway-reference.test.ts", "packages/coding-agent/test/model-discovery.test.ts"]
+  },
+  {
+    "id": "layerfs",
+    "depends_on": [],
+    "intent": "Add an experimental LayerFS isolation backend for task subagents and /wt sessions using host-mounted Branches, OMP lifecycle and records, Git delta handoff and recovery.",
+    "repair_paths": [
+      "packages/coding-agent/src/layerfs/client.ts",
+      "packages/coding-agent/src/layerfs/projects.ts",
+      "packages/coding-agent/src/layerfs/records.ts",
+      "packages/coding-agent/src/layerfs/recovery.ts",
+      "packages/coding-agent/src/layerfs/sync.ts",
+      "packages/coding-agent/src/task/layerfs.ts",
+      "packages/coding-agent/src/worktree/layerfs.ts",
+      "packages/coding-agent/src/task/settings.ts",
+      "packages/coding-agent/src/task/structured-subagent.ts",
+      "packages/coding-agent/src/task/worktree.ts",
+      "packages/coding-agent/src/worktree/backend.ts",
+      "packages/coding-agent/src/worktree/git-managed.ts",
+      "packages/coding-agent/src/worktree/worktrees.ts",
+      "packages/coding-agent/src/cli/worktree-cli.ts",
+      "packages/coding-agent/src/sdk.ts",
+      "packages/coding-agent/src/system-prompt.ts",
+      "packages/coding-agent/src/session/session-worktree.ts"
+    ],
+    "tests": ["packages/coding-agent/test/task/layerfs.test.ts"]
   }
 ]

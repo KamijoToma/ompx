@@ -135,37 +135,12 @@ describe("error-id classification", () => {
 		"Upstream response stream was interrupted",
 		"Upstream stream ended before terminal chunk",
 		"Client network socket disconnected before secure TLS connection was established",
-		"nku: connection lost mid-reply (http2: client connection lost)",
-		"another-gateway: connection lost mid-reply (unexpected EOF)",
-		"connection lost mid-reply (EOF)",
-		"gateway websocket: failed to get reader: received close frame: status=1012",
-		'Codex: connection lost mid-reply (codex websocket: failed to get reader: received close frame: status = StatusServiceRestart and reason = "")',
-		"codex websocket: failed to get reader: received close frame: status = StatusTryAgainLater",
-		"codex websocket: failed to get reader: received close frame: status=1012",
-		"codex websocket: failed to get reader: received close frame: status = 1013 and reason = busy",
-		"ChatGPT: connection lost mid-reply (codex websocket: failed to get reader: failed to read frame header: local error: tls: bad record MAC)",
-		"Codex: connection lost mid-reply (codex websocket: failed to get reader: failed to read frame header: EOF)",
-		"codex websocket: failed to get reader: received close frame: status = StatusAbnormalClosure",
 		"EPROTO: The TLS handshake failed. Does the server speak TLS on this port?",
 	])("classifies statusless stream-drop families as transient + retryable on both paths: %s", errorMessage => {
 		const id = AIError.classifyMessage(message({ errorMessage }));
 		expect(AIError.is(id, AIError.Flag.Transient)).toBe(true);
 		expect(AIError.retriable(id)).toBe(true);
 		expect(AIError.isProviderRetryableError(new Error(errorMessage))).toBe(true);
-	});
-
-	it.each([
-		"Codex: connection lost mid-reply (websocket closed (1008))",
-		"codex websocket: failed to get reader: received close frame: status=1000 and reason = 1012",
-		"codex websocket: failed to get reader: received close frame: status = 10130",
-		"Codex: connection lost mid-reply (codex websocket: failed to get reader: received close frame: status = StatusPolicyViolation)",
-		"Codex: connection lost mid-reply (codex websocket: failed to get reader: received close frame: status = StatusNormalClosure)",
-		"ChatGPT: connection lost mid-reply (401 Unauthorized)",
-		"nku: connection lost mid-reply (http2: request cancelled)",
-	])("does not infer a retry from a normal, policy, or auth close: %s", errorMessage => {
-		expect(AIError.retriable(AIError.classifyMessage(message({ errorMessage })))).toBe(false);
-		expect(AIError.isProviderRetryableError(new Error(errorMessage))).toBe(false);
-		expect(AIError.isTransientStreamDropError(errorMessage)).toBe(false);
 	});
 
 	it("does not retry a TLS handshake that completed without negotiating HTTP/2", () => {

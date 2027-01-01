@@ -19,6 +19,25 @@ class RepairPolicy(unittest.TestCase):
         self.out = Path(tmp.name) / 'candidate'
         self.out.mkdir()
 
+    def test_bundle_advances_mirror_when_patch_already_contains_new_main(self):
+        git = policy['git']
+        git('init', '-q')
+        git('config', 'user.name', 'Policy test')
+        git('config', 'user.email', 'test@example.invalid')
+        tree = git('mktree', text='')
+        base = git('commit-tree', tree, '-m', 'mirror')
+        upstream = git('commit-tree', tree, '-p', base, '-m', 'upstream')
+        tip = git('commit-tree', tree, '-p', upstream, '-m', 'refreshed patch')
+        dist = git('commit-tree', tree, '-p', base, '-m', 'candidate')
+        patches = {'patch/' + p['id']: tip for p in policy['registry']()}
+        old = dict(patches, main=base, dist=base, maintenance=base)
+        new = dict(patches, main=upstream, dist=dist)
+        policy['write_candidate'](self.out, old, new, False)
+        for branch in ('main', 'dist'):
+            git('update-ref', '-d', 'refs/ompx/' + branch)
+        self.assertEqual(policy['load'](self.out), (old, new))
+        self.assertEqual(policy['rev']('refs/ompx/main'), upstream)
+
     def test_ref_injection_and_deletion(self):
         refs = {'main', 'dist'} | {'patch/' + p['id'] for p in policy['registry']()}
         tips = dict.fromkeys(refs, 'a' * 40)
@@ -37,6 +56,41 @@ class RepairPolicy(unittest.TestCase):
             path.write_text('original')
             with self.assertRaisesRegex(SystemExit, 'Protected change'):
                 policy['verify_changes']({name: 'untrusted'}, [], {})
+
+    def test_registered_table_conflicts_preserve_both_branches(self):
+        git = policy['git']
+        git('init', '-q')
+        git('config', 'user.name', 'Policy test')
+        git('config', 'user.email', 'test@example.invalid')
+        name = 'packages/app/test/retry.test.ts'
+        path = Path(name)
+        path.parent.mkdir(parents=True)
+        def commit(rows, expected='true'):
+            path.write_text('it.each([\n' + rows + '])("retry", e => expect(retry(e)).toBe(' + expected + '));\n')
+            git('add', '--', name)
+            git('commit', '-qm', 'fixture')
+            return policy['rev']('HEAD')
+        original = '  "reset",\n'
+        base = commit(original)
+        tip = commit(original + '  gatewayDrop,\n  "EOF",\n')
+        git('switch', '-q', '--detach', base)
+        upstream = commit(original + '  "websocket closed (1006)",\n')
+        self.assertEqual(git('rebase', '--onto', upstream, base, tip, check=False), 1)
+        with self.assertRaisesRegex(SystemExit, 'Unregistered test'):
+            policy['repair']({'tests': []}, self.out)
+        policy['repair']({'tests': [name]}, self.out)
+        self.assertEqual(git('ls-files', '-u'), '')
+        self.assertEqual(git('show', ':' + name), 'it.each([\n  "reset",\n  "websocket closed (1006)",\n'
+                         '  gatewayDrop,\n  "EOF",\n])("retry", e => expect(retry(e)).toBe(true));')
+        git('rebase', '--abort')
+        git('switch', '-q', '--detach', base)
+        tip = commit('  "removed original",\n', 'false')
+        git('switch', '-q', '--detach', base)
+        upstream = commit('  "replacement",\n', 'undefined')
+        self.assertEqual(git('rebase', '--onto', upstream, base, tip, check=False), 1)
+        with self.assertRaisesRegex(SystemExit, 'Manual test conflict'):
+            policy['repair']({'tests': [name]}, self.out)
+        self.assertIn(name, git('diff', '--name-only', '--diff-filter=U'))
 
     def test_failed_agent_and_rejected_output_reach_fresh_glm_checkout(self):
         agent = policy['sandbox']

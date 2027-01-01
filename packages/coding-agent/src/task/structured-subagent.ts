@@ -69,6 +69,7 @@ import {
 } from "./isolation-runner";
 import { AgentOutputManager } from "./output-manager";
 import type { PromptCacheFanoutMember } from "./prompt-cache-fanout";
+import { layerfsWorkspace } from "./layerfs";
 import { ovnfsWorkspace } from "./ovnfs";
 import { spawnRootSessionId } from "./root-session";
 import { resolveSpawnPolicy, spawnDenial } from "./spawn-policy";
@@ -94,6 +95,7 @@ import {
 	cfgTaskIsolationEnabled,
 	cfgTaskIsolationMerge,
 	cfgTaskPerCallModel,
+	layerfsCommand,
 	ovnfsCommand,
 	perCallModelEnabled,
 } from "./settings";
@@ -636,7 +638,12 @@ export async function resolveEffectiveSubagentPolicy(
 		schema,
 		planMode,
 		isIsolated,
-		mergeMode: request.isolation?.merge ?? cfgTaskIsolationMerge.get(request.session.settings),
+		// The LayerFS bridge captures the mounted Git delta into OMP's normal
+		// patch pipeline; LayerFS Branch merging is not the parent-Git merge path.
+		mergeMode:
+			cfgIsolationBackend.get(request.session.settings) === "layerfs"
+				? "patch"
+				: (request.isolation?.merge ?? cfgTaskIsolationMerge.get(request.session.settings)),
 		applyChanges:
 			request.isolation?.apply ??
 			(request.invocationKind === "task" ? cfgTaskIsolationApply.get(request.session.settings) : true),
@@ -931,6 +938,14 @@ async function loadPlanReference(
  */
 function openIsolatedWorkspace(session: ToolSession): OpenWorkspace {
 	const backend = cfgIsolationBackend.get(session.settings);
+	if (backend === "layerfs") {
+		if (!layerfsCommand(session.settings)) {
+			throw new Error(
+				"isolation.backend is layerfs but the layerfs CLI was not found; set layerfs.path or install LayerFS.",
+			);
+		}
+		return layerfsWorkspace(session.settings, owningSessionId(session));
+	}
 	const ovnfs = backend === "auto" ? ovnfsCommand(session.settings) : undefined;
 	return ovnfs ? ovnfsWorkspace(ovnfs, owningSessionId(session)) : nativeWorkspace(parseIsolationBackend(backend));
 }

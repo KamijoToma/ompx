@@ -11,6 +11,7 @@ export interface SessionWorktree {
 	clonedWith?: IsoBackendKind;
 	cloneError?: string;
 	ovnfs?: OvnfsCheckout;
+	layerfs?: LayerfsWorktreeIdentity;
 }
 
 /** Identity and provenance of a managed ovnfs checkout. */
@@ -18,6 +19,23 @@ export interface OvnfsCheckout {
 	command: string;
 	checkout: string;
 	created: string;
+}
+
+/** Identity and provenance of a managed LayerFS Workspace. */
+export interface LayerfsWorktreeIdentity {
+	command: string;
+	layerfsRoot?: string;
+	store: string;
+	project: string;
+	ref: string;
+	layerBranch: string;
+	workspace: string;
+	created: string;
+	keepBranch?: boolean;
+	/** Host mount directory. */
+	root: string;
+	/** Source repository root. */
+	source: string;
 }
 
 /** Validated request to create a worktree from a Git checkout. */
@@ -42,7 +60,7 @@ export interface WorktreeInspection {
 /** An entry managed by `omp worktree list|clear`. */
 export interface ManagedWorktree {
 	path: string;
-	kind: "pr-checkout" | "task-isolation" | "empty" | "stray" | "ovnfs";
+	kind: "pr-checkout" | "task-isolation" | "empty" | "stray" | "ovnfs" | "layerfs";
 	parentRepo?: string;
 	branch?: string;
 	orphanReason?: string;

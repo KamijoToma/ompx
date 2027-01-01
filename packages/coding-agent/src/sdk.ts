@@ -564,8 +564,10 @@ import {
 	cfgTaskCrossInstance,
 	cfgTaskDisabledAgents,
 	cfgTaskEager,
+	cfgIsolationBackend,
 	cfgTaskPendingJobs,
 	cfgTaskPromptCacheFanout,
+	layerfsCommand,
 	ovnfsCommand,
 } from "./task/settings";
 
@@ -5255,6 +5257,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 				taskIrcEnabled: !restrictToolNames && isIrcEnabled(settings, options.taskDepth ?? 0, isSubagentSession),
 				autoQaEnabled: !restrictToolNames && isAutoQaEnabled(settings),
 				ovnfs: ovnfsCommand(settings),
+				layerfs: cfgIsolationBackend.get(settings) === "layerfs" ? layerfsCommand(settings) : undefined,
 				secretsEnabled: isSecretsPasteEnabled(cfgSecretsEnabled.get(settings)),
 				// Shaping needs `read` to bring cut lines back; without it nothing is shaped (`shapingExperiment`).
 				resultShaping: spotlightExperiment && toolNames.includes("read") ? SHAPE_RULE : undefined,
@@ -6524,6 +6527,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			// resource frame would otherwise report every server as empty.
 			advisorMcpResources: cursorMcpResources,
 			titleSystemPrompt: options.titleSystemPrompt,
+			printMode: options.printMode === true && !isSubagentSession,
 			autoTitle: options.autoTitle === true && !isSubagentSession,
 			showsTitle: options.showsTitle === true && !isSubagentSession,
 		});

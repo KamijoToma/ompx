@@ -28,26 +28,7 @@ describe("isRetryableCodexFailureEvent", () => {
 		// Mistyped fields are dropped, not fatal; the retryable message still counts.
 		[{ code: 500, message: "internal error while processing" }, true],
 		[{ error: { code: 123, message: "server error happened" } }, true],
-		[
-			{
-				type: "error",
-				error: {
-					type: "api_error",
-					message:
-						"ChatGPT: connection lost mid-reply (codex websocket: failed to get reader: failed to read frame header: local error: tls: bad record MAC)",
-				},
-			},
-			true,
-		],
-		[{ code: "content_filter", message: "ChatGPT: connection lost mid-reply (unexpected EOF)" }, false],
-		[{ error: { code: "authentication_error", message: "Please retry your request shortly" } }, false],
-		[{ response: { error: { type: "PERMISSION_ERROR", message: "temporary server error" } } }, false],
-		[{ code: "insufficient_quota", message: "service unavailable" }, false],
-		[{ code: "context_length_exceeded", message: "processing your request" }, false],
-		[
-			{ code: "api_error", message: "codex websocket: failed to get reader: received close frame: status=1013" },
-			true,
-		],
+		// api_error stays outside transport retry whatever its message.
 		...["generic provider failure", "malformed chunk footer", resets(8, "True"), resets(2, "False")].map(
 			message => [{ type: "error", error: { type: "api_error", message } }, false] as const,
 		),
