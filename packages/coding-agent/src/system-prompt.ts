@@ -645,6 +645,8 @@ export interface BuildSystemPromptOptions {
 	autoQaEnabled?: boolean;
 	/** ovnfs command when its binary is found (`ovnfsCommand`); renders the separate-checkout guidance. */
 	ovnfs?: string;
+	/** Active LayerFS command when the backend is LayerFS; renders managed-mount guidance. */
+	layerfs?: string;
 	/**
 	 * Whether this prompt is for a subagent session. Replaces the Verify workflow with a hand-off:
 	 * the main agent verifies once after all subagents land, so parallel children don't storm the CPU.
@@ -784,6 +786,7 @@ export async function buildSystemPrompt(options: BuildSystemPromptOptions = {}):
 		toolCommandDocs = "",
 		autoQaEnabled = false,
 		ovnfs,
+		layerfs,
 		subagent = false,
 		activeRepoContext: providedActiveRepoContext,
 		modelInstructions = [],
@@ -1184,6 +1187,7 @@ export async function buildSystemPrompt(options: BuildSystemPromptOptions = {}):
 		autoQaEnabled,
 		// The guidance pastes it into shell commands: always single-quoted, so no path character splits or expands it.
 		ovnfs: ovnfs && quotePosixArgument(ovnfs),
+		layerfs: layerfs && quotePosixArgument(layerfs),
 		subagent,
 	};
 	// Instructions the rendered template has no anchor for join the project block's append slot.

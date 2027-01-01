@@ -604,6 +604,7 @@ export type IsolationBackendSetting = SettingValueOf<typeof cfgIsolationBackend>
 export function parseIsolationBackend(backend: IsolationBackendSetting): IsoBackendKind | undefined {
 	switch (backend) {
 		case "auto":
+		case "layerfs":
 			return undefined;
 		case "apfs":
 			return IsoBackendKind.Apfs;
