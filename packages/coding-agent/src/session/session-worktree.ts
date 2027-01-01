@@ -65,6 +65,10 @@ export function formatSessionWorktreeSummary(worktree: SessionWorktree, sourceCl
 		const { checkout } = worktree.ovnfs;
 		return `Moved to ovnfs checkout ${checkout} at ${on} (${changeStatus}; \`ovnfs land ${checkout}\` lands its commits).`;
 	}
+	if (worktree.layerfs) {
+		const { layerBranch, workspace } = worktree.layerfs;
+		return `Moved to LayerFS Workspace ${workspace} (Branch ${layerBranch}) at ${on} (${changeStatus}; OMP captures Git changes and unmounts this Workspace on cleanup).`;
+	}
 	const how =
 		worktree.clonedWith === undefined ? "checked out" : `cloned via ${formatIsolationBackend(worktree.clonedWith)}`;
 	return `Moved to worktree ${on} (${how}, ${changeStatus}).`;

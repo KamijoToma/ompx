@@ -4,6 +4,8 @@ import * as path from "node:path";
 import * as natives from "@oh-my-pi/pi-natives";
 import * as vcs from "@oh-my-pi/pi-natives/vcs";
 import { getWorktreesDir, isEnoent } from "@oh-my-pi/pi-utils";
+import { releaseLayerfsCheckout } from "../layerfs/recovery";
+import { LAYERFS_RECORD_DIR, readLayerfsRecords } from "../layerfs/records";
 import { hasLiveIsolationOwner, ISOLATION_OWNER_FILE, readRetainedMountBackend } from "../task/isolation-ownership";
 import { releaseOvnfsCheckout } from "../ovnfs/task-record";
 import type { ManagedWorktree } from "./backend";
@@ -65,6 +67,7 @@ async function removeEntry(entry: DiskEntry): Promise<void> {
 	if (entry.kind === "task-isolation") {
 		await stopRetainedMount(entry.path);
 		await releaseOvnfsCheckout(entry.path);
+		await releaseLayerfsCheckout(entry.path, { force: true, discard: true });
 	}
 	await fs.rm(entry.path, { recursive: true, force: true });
 	await parent?.worktreePrune().catch(() => {});
@@ -81,11 +84,15 @@ async function scanWorktrees(): Promise<DiskEntry[]> {
 	}
 
 	const entries: DiskEntry[] = [];
+	const layerfsRoots = new Set((await readLayerfsRecords()).map(record => path.resolve(record.root)));
 	for (const name of topLevel) {
-		if (name === OVNFS_RECORD_DIR) continue;
+		if (name === OVNFS_RECORD_DIR || name === LAYERFS_RECORD_DIR) continue;
 		const dir = path.join(root, name);
 		const stat = await fs.stat(dir).catch(() => null);
 		if (!stat?.isDirectory()) continue;
+		// The LayerFS backend owns these roots and reports/removes them through
+		// its global records; directory scanning must not classify them as stray.
+		if (layerfsRoots.has(path.resolve(dir))) continue;
 
 		const direct = await classifyDir(dir);
 		if (direct) {

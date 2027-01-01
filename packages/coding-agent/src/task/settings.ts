@@ -47,7 +47,18 @@ export const cfgIsolationBackend = register({
 	id: "isolation.backend",
 	protocolDefault: ["rpc", "acp"],
 	type: "enum",
-	values: ["auto", "apfs", "btrfs", "zfs", "reflink", "overlayfs", "projfs", "block-clone", "rcopy"] as const,
+	values: [
+		"auto",
+		"layerfs",
+		"apfs",
+		"btrfs",
+		"zfs",
+		"reflink",
+		"overlayfs",
+		"projfs",
+		"block-clone",
+		"rcopy",
+	] as const,
 	default: "auto",
 	ui: {
 		tab: "tasks",
@@ -60,6 +71,12 @@ export const cfgIsolationBackend = register({
 				label: "Auto",
 				description:
 					"Isolated subagents and `/wt` use ovnfs checkouts when ovnfs is found; otherwise (and for other worktrees) the PAL picks the best available backend",
+			},
+			{
+				value: "layerfs",
+				label: "LayerFS",
+				description:
+					"Mount each isolated task or `/wt` checkout on a LayerFS Branch; requires the layerfs CLI and a host FUSE mount",
 			},
 			{ value: "apfs", label: "APFS", description: "macOS clonefile reflink (APFS)" },
 			{ value: "btrfs", label: "btrfs", description: "btrfs subvolume snapshot" },
@@ -199,6 +216,88 @@ export const cfgOvnfsPath = register({
  */
 export function ovnfsCommand(settings?: Settings): string | undefined {
 	const configured = (settings && cfgOvnfsPath.get(settings)?.trim()) || "ovnfs";
+	const command = process.platform === "win32" ? configured.replaceAll("\\", "/") : configured;
+	return $which(command) ? command : undefined;
+}
+
+export const cfgLayerfsPath = register({
+	id: "layerfs.path",
+	type: "string",
+	default: undefined,
+	ui: {
+		tab: "tasks",
+		group: "Isolation",
+		label: "LayerFS Binary",
+		description: "layerfs executable; unset looks for `layerfs` on PATH. Used when isolation.backend is layerfs.",
+	},
+});
+
+export const cfgLayerfsRoot = register({
+	id: "layerfs.root",
+	type: "string",
+	default: undefined,
+	ui: {
+		tab: "tasks",
+		group: "Isolation",
+		label: "LayerFS Home",
+		description: "Optional LAYERFS_ROOT (the directory containing home/, Store records and host daemons).",
+	},
+});
+
+export const cfgLayerfsStore = register({
+	id: "layerfs.store",
+	type: "string",
+	default: "ompx",
+	ui: {
+		tab: "tasks",
+		group: "Isolation",
+		label: "LayerFS Store",
+		description: "SQLite Store used when OMP provisions a managed Project for a repository.",
+	},
+});
+
+export const cfgLayerfsProject = register({
+	id: "layerfs.project",
+	type: "string",
+	default: undefined,
+	ui: {
+		tab: "tasks",
+		group: "Isolation",
+		label: "LayerFS Project",
+		description: "Explicit <store>/<project> backing this workspace; overrides the managed repository mapping.",
+	},
+});
+
+export const cfgLayerfsAutoProvision = register({
+	id: "layerfs.autoProvision",
+	protocolDefault: ["rpc", "acp"],
+	type: "boolean",
+	default: true,
+	ui: {
+		tab: "tasks",
+		group: "Isolation",
+		label: "Provision LayerFS Projects",
+		description:
+			"When isolation.backend is layerfs and no Project is mapped, create the Store and import the repository once; auto backend never does this",
+	},
+});
+
+export const cfgLayerfsKeepBranches = register({
+	id: "layerfs.keepBranches",
+	protocolDefault: ["rpc", "acp"],
+	type: "boolean",
+	default: false,
+	ui: {
+		tab: "tasks",
+		group: "Isolation",
+		label: "Keep LayerFS Branches",
+		description: "Keep task and /wt Branches after unmount; disable to remove OMP-owned Branches during cleanup",
+	},
+});
+
+/** Resolve the configured LayerFS CLI, or `undefined` when it is not executable. */
+export function layerfsCommand(settings?: Settings): string | undefined {
+	const configured = (settings && cfgLayerfsPath.get(settings)?.trim()) || "layerfs";
 	const command = process.platform === "win32" ? configured.replaceAll("\\", "/") : configured;
 	return $which(command) ? command : undefined;
 }
