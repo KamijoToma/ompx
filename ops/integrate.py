@@ -81,6 +81,7 @@ def ask_omp(name, payload, prompt, models=MODELS):
     raise SystemExit('No maintenance model available')
 
 
+TEST = re.compile(r'packages/[\w-]+/tests?/(?:[\w-]+/)*[\w.-]+\.(?:test|spec)\.tsx?', re.ASCII)
 MANIFEST = 'packages/coding-agent/package.json'
 CATALOG = 'packages/catalog/src/compat/rules.json'
 RULES = CATALOG.removesuffix('.json')
@@ -139,6 +140,35 @@ def verify_changes(files, conflicts, patch):
     return files
 
 
+def merge_test_rows(name):
+    # Reconstruct diff3 from the index, never from a model's proposed resolution.
+    error = 'Manual test conflict resolution required: ' + name
+    with tempfile.TemporaryDirectory() as tmp:
+        paths = []
+        for stage in (2, 1, 3):
+            path = Path(tmp) / str(stage)
+            data = subprocess.check_output(['git', 'show', f':{stage}:{name}'])
+            require(not re.search(rb'^(?:<<<<<<<|\|{7}|=======|>>>>>>>)', data, re.M), error)
+            path.write_bytes(data)
+            paths.append(path)
+        result = subprocess.run(['git', 'merge-file', '-p', '--diff3', '-L', 'upstream', '-L', 'base',
+                                 '-L', 'patch', *paths], stdout=subprocess.PIPE)
+    # Only two nonempty insertions at the same point are safe. Never union replacements.
+    row = rb'[ \t]*(?:"(?:[^"\\\r\n]|\\.)*"|[a-zA-Z_$][\w$]*),[ \t]*\r?\n'
+    insertion = re.compile(rb'^<<<<<<< upstream\n((?:' + row + rb')+)\|{7} base\n=======\n((?:' + row +
+                           rb')+)>>>>>>> patch\n', re.M)
+    def join(match):
+        prefix = result.stdout[:match.start()]
+        table = re.search(rb'(?m)^[ \t]*(?:it|test)\.each\(\[\r?\n(?:' + row + rb')*\Z', prefix)
+        require(table, error)
+        return match[1] + match[2]
+    merged, count = insertion.subn(join, result.stdout)
+    require(0 < count == result.returncode < 127, error)
+    Path(name).write_bytes(merged)
+    git('add', '--', name)
+    print('Preserved both sets of test cases:', name, flush=True)
+
+
 def repair(patch, out):
     conflicts = git('diff', '--name-only', '--diff-filter=U').splitlines()
     require(conflicts, 'Rebase stopped without a file conflict. Check for an absorbed patch.')
@@ -147,6 +177,11 @@ def repair(patch, out):
         stages = git('ls-files', '-u', '--', name).splitlines()
         require(path.resolve() == Path.cwd() / name and len(stages) == 3 and
                 all(row.startswith('100644 ') for row in stages), 'Unsafe conflict type')
+    for name in conflicts.copy():
+        if TEST.fullmatch(name):
+            require(name in patch['tests'], 'Unregistered test conflict: ' + name)
+            merge_test_rows(name)
+            conflicts.remove(name)
     if CATALOG in conflicts and patch['id'] == 'proxy-models':
         resolve_catalog()
         conflicts.remove(CATALOG)
@@ -211,7 +246,8 @@ def plan(prefix, upstream, out, trial=False):
         branch = 'patch/' + patch['id']
         head = old[branch]
         git('switch', '--detach', head)
-        fork = git('merge-base', head, old['main'])
+        # A refreshed patch may already include upstream commits newer than the mirror.
+        fork = git('merge-base', head, base)
         require(fork != head, f'Empty patch: {branch}')
         for merge in git('rev-list', '--merges', fork + '..' + head).splitlines():
             # A GitHub merge button can wrap an otherwise linear repair in a redundant merge.

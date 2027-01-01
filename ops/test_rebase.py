@@ -38,6 +38,41 @@ class RepairPolicy(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, 'Protected change'):
                 policy['verify_changes']({name: 'untrusted'}, [], {})
 
+    def test_registered_table_conflicts_preserve_both_branches(self):
+        git = policy['git']
+        git('init', '-q')
+        git('config', 'user.name', 'Policy test')
+        git('config', 'user.email', 'test@example.invalid')
+        name = 'packages/app/test/retry.test.ts'
+        path = Path(name)
+        path.parent.mkdir(parents=True)
+        def commit(rows, expected='true'):
+            path.write_text('it.each([\n' + rows + '])("retry", e => expect(retry(e)).toBe(' + expected + '));\n')
+            git('add', '--', name)
+            git('commit', '-qm', 'fixture')
+            return policy['rev']('HEAD')
+        original = '  "reset",\n'
+        base = commit(original)
+        tip = commit(original + '  gatewayDrop,\n  "EOF",\n')
+        git('switch', '-q', '--detach', base)
+        upstream = commit(original + '  "websocket closed (1006)",\n')
+        self.assertEqual(git('rebase', '--onto', upstream, base, tip, check=False), 1)
+        with self.assertRaisesRegex(SystemExit, 'Unregistered test'):
+            policy['repair']({'tests': []}, self.out)
+        policy['repair']({'tests': [name]}, self.out)
+        self.assertEqual(git('ls-files', '-u'), '')
+        self.assertEqual(git('show', ':' + name), 'it.each([\n  "reset",\n  "websocket closed (1006)",\n'
+                         '  gatewayDrop,\n  "EOF",\n])("retry", e => expect(retry(e)).toBe(true));')
+        git('rebase', '--abort')
+        git('switch', '-q', '--detach', base)
+        tip = commit('  "removed original",\n', 'false')
+        git('switch', '-q', '--detach', base)
+        upstream = commit('  "replacement",\n', 'undefined')
+        self.assertEqual(git('rebase', '--onto', upstream, base, tip, check=False), 1)
+        with self.assertRaisesRegex(SystemExit, 'Manual test conflict'):
+            policy['repair']({'tests': [name]}, self.out)
+        self.assertIn(name, git('diff', '--name-only', '--diff-filter=U'))
+
     def test_failed_agent_and_rejected_output_reach_fresh_glm_checkout(self):
         agent = policy['sandbox']
         attempts = []

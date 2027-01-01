@@ -13,7 +13,7 @@ policy = runpy.run_path(str(OPS / 'integrate.py'))
 git, require, registry, rev = (policy[k] for k in ('git', 'require', 'registry', 'rev'))
 REPO = 'KamijoToma/ompx'
 UPSTREAM = 'can1357/oh-my-pi'
-TEST = re.compile(r'packages/[\w-]+/tests?/(?:[\w-]+/)*[\w.-]+\.(?:test|spec)\.tsx?', re.ASCII)
+TEST = policy['TEST']
 
 
 def reverse_applies(head, upstream):
