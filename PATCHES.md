@@ -1,6 +1,6 @@
 # OMP-X 补丁看板
 
-发行分支 `dist` [84211cb783](https://github.com/KamijoToma/ompx/commit/84211cb7834a1e492232c0c61cdff1f293d4ecfb) · [锁文件](https://github.com/KamijoToma/ompx/blob/84211cb7834a1e492232c0c61cdff1f293d4ecfb/ops/patches.lock.json) · 集成基线 [ec57302d13](https://github.com/can1357/oh-my-pi/commit/ec57302d1316dac599fd11610135eebd3095c6b1) · 当前上游 [ec57302d13](https://github.com/can1357/oh-my-pi/commit/ec57302d1316dac599fd11610135eebd3095c6b1) · 集成时的维护版本 [bcbc5728f7](https://github.com/KamijoToma/ompx/commit/bcbc5728f7113c2cf13a8c012c58a86c0b311b44)
+发行分支 `dist` [84211cb783](https://github.com/KamijoToma/ompx/commit/84211cb7834a1e492232c0c61cdff1f293d4ecfb) · [锁文件](https://github.com/KamijoToma/ompx/blob/84211cb7834a1e492232c0c61cdff1f293d4ecfb/ops/patches.lock.json) · 集成基线 [ec57302d13](https://github.com/can1357/oh-my-pi/commit/ec57302d1316dac599fd11610135eebd3095c6b1) · 当前上游 [0bbe822510](https://github.com/can1357/oh-my-pi/commit/0bbe8225108da134004946c09b6b6bd02e32cd27) · 集成时的维护版本 [bcbc5728f7](https://github.com/KamijoToma/ompx/commit/bcbc5728f7113c2cf13a8c012c58a86c0b311b44)
 
 ## 补丁集成情况
 
@@ -19,10 +19,10 @@
 | 补丁 | 检测上游 | 检测补丁 | 判定 | 证据 | 登记的回归测试 |
 |---|---|---|---|---|---|
 | `distribution` | — | — | 未检测 | — | — |
-| `rex-fork` | [ec57302d13](https://github.com/can1357/oh-my-pi/commit/ec57302d1316dac599fd11610135eebd3095c6b1) | [96ed6f66fc](https://github.com/KamijoToma/ompx/commit/96ed6f66fcd8f0e256c2636f801dfc15c80bac19) | 尚无吸收证据 | — | packages/coding-agent/test/terminal-launch.test.ts、packages/coding-agent/test/modes/controllers/fork-command.test.ts、packages/coding-agent/test/interactive-mode-fork-placement.test.ts |
-| `stream-recovery` | [ec57302d13](https://github.com/can1357/oh-my-pi/commit/ec57302d1316dac599fd11610135eebd3095c6b1) | [e9b37570c7](https://github.com/KamijoToma/ompx/commit/e9b37570c7f61c526107a47dd839a528173c3675) | 尚无吸收证据 | — | packages/ai/test/error-id.test.ts、packages/ai/test/providers/openai-codex-error.test.ts、packages/ai/test/gateway-stream-recovery.test.ts、packages/coding-agent/test/turn-recovery-replay-unsafe.test.ts、packages/coding-agent/test/interactive-mode-loop-provider-error.test.ts |
-| `proxy-models` | [ec57302d13](https://github.com/can1357/oh-my-pi/commit/ec57302d1316dac599fd11610135eebd3095c6b1) | [78bd7c5d9b](https://github.com/KamijoToma/ompx/commit/78bd7c5d9b9373a5c41151692ceb34879a807189) | 尚无吸收证据 | — | packages/catalog/test/gateway-reference.test.ts、packages/coding-agent/test/model-discovery.test.ts |
-| `layerfs` | [ec57302d13](https://github.com/can1357/oh-my-pi/commit/ec57302d1316dac599fd11610135eebd3095c6b1) | [6b7b396015](https://github.com/KamijoToma/ompx/commit/6b7b396015a253f72f1c48f3ac47d247b8fb9efa) | 尚无吸收证据 | — | packages/coding-agent/test/task/layerfs.test.ts |
+| `rex-fork` | [0bbe822510](https://github.com/can1357/oh-my-pi/commit/0bbe8225108da134004946c09b6b6bd02e32cd27) | [96ed6f66fc](https://github.com/KamijoToma/ompx/commit/96ed6f66fcd8f0e256c2636f801dfc15c80bac19) | 尚无吸收证据 | — | packages/coding-agent/test/terminal-launch.test.ts、packages/coding-agent/test/modes/controllers/fork-command.test.ts、packages/coding-agent/test/interactive-mode-fork-placement.test.ts |
+| `stream-recovery` | [0bbe822510](https://github.com/can1357/oh-my-pi/commit/0bbe8225108da134004946c09b6b6bd02e32cd27) | [e9b37570c7](https://github.com/KamijoToma/ompx/commit/e9b37570c7f61c526107a47dd839a528173c3675) | 尚无吸收证据 | — | packages/ai/test/error-id.test.ts、packages/ai/test/providers/openai-codex-error.test.ts、packages/ai/test/gateway-stream-recovery.test.ts、packages/coding-agent/test/turn-recovery-replay-unsafe.test.ts、packages/coding-agent/test/interactive-mode-loop-provider-error.test.ts |
+| `proxy-models` | [0bbe822510](https://github.com/can1357/oh-my-pi/commit/0bbe8225108da134004946c09b6b6bd02e32cd27) | [78bd7c5d9b](https://github.com/KamijoToma/ompx/commit/78bd7c5d9b9373a5c41151692ceb34879a807189) | 尚无吸收证据 | — | packages/catalog/test/gateway-reference.test.ts、packages/coding-agent/test/model-discovery.test.ts |
+| `layerfs` | [0bbe822510](https://github.com/can1357/oh-my-pi/commit/0bbe8225108da134004946c09b6b6bd02e32cd27) | [6b7b396015](https://github.com/KamijoToma/ompx/commit/6b7b396015a253f72f1c48f3ac47d247b8fb9efa) | 尚无吸收证据 | — | packages/coding-agent/test/task/layerfs.test.ts |
 
 [吸收检测与验证记录](https://github.com/KamijoToma/ompx/actions/workflows/ompx-status.yml) · [评审跟进记录](https://github.com/KamijoToma/ompx/actions/workflows/ompx-follow.yml)
 
